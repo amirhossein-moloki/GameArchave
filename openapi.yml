@@ -1,0 +1,404 @@
+openapi: 3.0.3
+info:
+  title: PlayStation Game Catalog & CMS API
+  version: 0.1.0
+  description: REST API endpoints for the monolithic PhonePro PlayStation Game Catalog & CMS.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local / behind Caddy reverse proxy
+paths:
+  /api/games:
+    get:
+      summary: List published games with combined filtering, sorting, and pagination
+      parameters:
+        - name: lang
+          in: query
+          schema:
+            type: string
+            enum: [fa, en]
+            default: fa
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: platform
+          in: query
+          schema:
+            type: string
+          description: Comma-separated platform codes (e.g. ps4,ps5)
+        - name: category
+          in: query
+          schema:
+            type: string
+          description: Comma-separated category slugs (e.g. action,rpg)
+        - name: age_rating
+          in: query
+          schema:
+            type: string
+        - name: mode
+          in: query
+          schema:
+            type: string
+          description: Comma-separated game mode codes
+        - name: year
+          in: query
+          schema:
+            type: integer
+        - name: release_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: release_to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: featured
+          in: query
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, oldest, recently_added, az, za, most_liked]
+            default: newest
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 60
+            default: 12
+      responses:
+        "200":
+          description: Paginated list of published games
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedGamesResponse"
+        "429":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/games/{id}/like:
+    post:
+      summary: Like a published game using anonymous guest session
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated like state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeState"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/ErrorResponse"
+    delete:
+      summary: Remove a like from a published game
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated like state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeState"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/favorites:
+    get:
+      summary: List published games liked by the current anonymous guest session
+      parameters:
+        - name: lang
+          in: query
+          schema:
+            type: string
+            enum: [fa, en]
+            default: fa
+      responses:
+        "200":
+          description: Array of liked published games
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameSummary"
+  /api/admin/games/{id}/media:
+    post:
+      summary: Upload gallery image/video or add YouTube/Aparat/Vimeo external video URL
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                media_type:
+                  type: string
+                  enum: [image, video]
+                source_type:
+                  type: string
+                  enum: [uploaded_file, external_url]
+                external_url:
+                  type: string
+                title:
+                  type: string
+                alt_text:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Created media item ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "413":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/games/{id}/media/reorder:
+    patch:
+      summary: Reorder gallery media items for a game
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ordered_ids]
+              properties:
+                ordered_ids:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "200":
+          description: Reordered successfully
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/media/{id}:
+    delete:
+      summary: Delete a gallery media item and its stored file
+      security:
+        - AdminCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/games/{id}/status:
+    post:
+      summary: Change game publication status (draft, published, archived)
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [draft, published, archived]
+      responses:
+        "200":
+          description: Updated status
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/games/{id}/featured:
+    post:
+      summary: Toggle featured status of a game
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated featured state
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/games/{id}:
+    delete:
+      summary: Permanently delete a game and its media (Super Admin only)
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Permanently deleted
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "403":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+components:
+  securitySchemes:
+    AdminCookie:
+      type: apiKey
+      in: cookie
+      name: phonepro_admin
+  parameters:
+    GameId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    CsrfHeader:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema:
+        type: string
+  responses:
+    ErrorResponse:
+      description: Error payload
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+  schemas:
+    Platform:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        is_active:
+          type: boolean
+        display_order:
+          type: integer
+    GameSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        ps4_cover_path:
+          type: string
+          nullable: true
+        ps5_cover_path:
+          type: string
+          nullable: true
+        age_rating_label:
+          type: string
+          nullable: true
+        age_rating_code:
+          type: string
+          nullable: true
+        release_date:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published, archived]
+        is_featured:
+          type: boolean
+        like_count:
+          type: integer
+        is_liked:
+          type: boolean
+        platforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Platform"
+    PaginatedGamesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSummary"
+        total_count:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        total_pages:
+          type: integer
+    LikeState:
+      type: object
+      properties:
+        game_id:
+          type: integer
+        liked:
+          type: boolean
+        like_count:
+          type: integer

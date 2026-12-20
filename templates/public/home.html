@@ -1,0 +1,102 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ ctx.site_name }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>{{ ctx.site_name }}</h1>
+  <p class="muted">{{ ctx.site_description }}</p>
+  <form class="hero-search" method="get" action="/{{ ctx.lang_code }}/games">
+    <input type="text" name="q" placeholder="{{ ctx.t("search_placeholder") }}">
+    <button type="submit" class="btn btn-primary">{{ ctx.t("search_btn") }}</button>
+  </form>
+</section>
+
+{% if !featured_games.is_empty() %}
+<section class="section">
+  <div class="section-head">
+    <h2>{{ ctx.t("featured_games") }}</h2>
+    <a href="/{{ ctx.lang_code }}/games?featured=1">{{ ctx.t("browse_all") }}</a>
+  </div>
+  <div class="games-grid">
+    {% for g in featured_games %}
+    <article class="game-card">
+      <a href="/{{ ctx.lang_code }}/games/{{ g.slug }}" class="card-cover-wrap">
+        {% match g.primary_cover() %}
+        {% when Some with (cover) %}
+        <img src="/media/{{ cover }}" alt="{{ g.title }}" loading="lazy">
+        {% when None %}
+        <div class="cover-placeholder">PS</div>
+        {% endmatch %}
+      </a>
+      <div class="card-body">
+        <h3><a href="/{{ ctx.lang_code }}/games/{{ g.slug }}">{{ g.title }}</a></h3>
+        <div class="badges">
+          {% for p in g.platforms %}
+          <span class="badge">{{ p.name }}</span>
+          {% endfor %}
+          {% match g.age_rating_label %}
+          {% when Some with (ar) %}<span class="badge badge-age">{{ ar }}</span>{% when None %}{% endmatch %}
+        </div>
+        <div class="card-actions">
+          <button type="button" class="like-btn {% if g.is_liked %}is-liked{% endif %}" data-game-id="{{ g.id }}" data-liked="{% if g.is_liked %}1{% else %}0{% endif %}">
+            &#9829; <span class="like-count">{{ g.like_count }}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if !categories.is_empty() %}
+<section class="section">
+  <div class="section-head">
+    <h2>{{ ctx.t("categories") }}</h2>
+    <a href="/{{ ctx.lang_code }}/categories">{{ ctx.t("browse_all") }}</a>
+  </div>
+  <div class="categories-grid">
+    {% for c in categories %}
+    <a class="category-chip" href="/{{ ctx.lang_code }}/games?category={{ c.slug }}">
+      {% match c.image_path %}{% when Some with (img) %}<img src="/media/{{ img }}" alt="{{ c.localized_name(ctx.lang_code) }}">{% when None %}{% endmatch %}
+      <span>{{ c.localized_name(ctx.lang_code) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if !most_liked_games.is_empty() %}
+<section class="section">
+  <div class="section-head">
+    <h2>{{ ctx.t("most_liked_games") }}</h2>
+    <a href="/{{ ctx.lang_code }}/games?sort=most_liked">{{ ctx.t("browse_all") }}</a>
+  </div>
+  <div class="games-grid">
+    {% for g in most_liked_games %}
+    <article class="game-card">
+      <a href="/{{ ctx.lang_code }}/games/{{ g.slug }}" class="card-cover-wrap">
+        {% match g.primary_cover() %}
+        {% when Some with (cover) %}
+        <img src="/media/{{ cover }}" alt="{{ g.title }}" loading="lazy">
+        {% when None %}
+        <div class="cover-placeholder">PS</div>
+        {% endmatch %}
+      </a>
+      <div class="card-body">
+        <h3><a href="/{{ ctx.lang_code }}/games/{{ g.slug }}">{{ g.title }}</a></h3>
+        <div class="badges">
+          {% for p in g.platforms %}<span class="badge">{{ p.name }}</span>{% endfor %}
+        </div>
+        <div class="card-actions">
+          <button type="button" class="like-btn {% if g.is_liked %}is-liked{% endif %}" data-game-id="{{ g.id }}" data-liked="{% if g.is_liked %}1{% else %}0{% endif %}">
+            &#9829; <span class="like-count">{{ g.like_count }}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

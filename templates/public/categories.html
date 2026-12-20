@@ -1,0 +1,18 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ ctx.t("categories") }} - {{ ctx.site_name }}{% endblock %}
+
+{% block content %}
+<h1>{{ ctx.t("categories") }}</h1>
+<div class="categories-page-grid">
+  {% for c in categories %}
+  <a class="category-card" href="/{{ ctx.lang_code }}/games?category={{ c.slug }}">
+    {% match c.image_path %}
+    {% when Some with (img) %}<img src="/media/{{ img }}" alt="{{ c.localized_name(ctx.lang_code) }}" loading="lazy">{% when None %}{% endmatch %}
+    <div class="category-card-body">
+      <h3>{{ c.localized_name(ctx.lang_code) }}</h3>
+      <p class="muted">{{ c.localized_description(ctx.lang_code) }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

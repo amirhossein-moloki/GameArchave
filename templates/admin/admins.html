@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% block title %}Administrators (Super Admin) - PlayStation CMS{% endblock %}
+
+{% block content %}
+<h1>Administrators</h1>
+<form method="post" action="/admin/admins" class="admin-form card-box">
+  <h3>Create Administrator</h3>
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <div class="form-grid">
+    <div class="field"><label>Username *</label><input type="text" name="username" required minlength="3"></div>
+    <div class="field"><label>Password (min 10 chars) *</label><input type="password" name="password" required minlength="10"></div>
+    <div class="field">
+      <label>Role</label>
+      <select name="role">
+        <option value="admin">Admin</option>
+        <option value="super_admin">Super Admin</option>
+      </select>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary">Create Admin</button>
+</form>
+
+<table class="data-table">
+  <thead><tr><th>Username</th><th>Role</th><th>Active</th><th>New Password (optional)</th><th>Last Login</th><th>Save</th></tr></thead>
+  <tbody>
+    {% for a in admins %}
+    <tr>
+      <form method="post" action="/admin/admins">
+        <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+        <input type="hidden" name="id" value="{{ a.id }}">
+        <td><strong>{{ a.username }}</strong></td>
+        <td>
+          <select name="role">
+            <option value="admin" {% if a.role.as_str() == "admin" %}selected{% endif %}>Admin</option>
+            <option value="super_admin" {% if a.role.as_str() == "super_admin" %}selected{% endif %}>Super Admin</option>
+          </select>
+        </td>
+        <td><input type="checkbox" name="is_active" value="1" {% if a.is_active %}checked{% endif %}></td>
+        <td><input type="password" name="password" placeholder="Leave blank to keep"></td>
+        <td>{{ a.last_login_at.as_deref().unwrap_or("-") }}</td>
+        <td><button type="submit" class="btn btn-sm btn-secondary">Update</button></td>
+      </form>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% block title %}Website Settings - PlayStation CMS{% endblock %}
+
+{% block content %}
+<h1>Website Settings</h1>
+{% if saved %}<div class="alert alert-success">Settings saved.</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" action="/admin/settings" class="admin-form card-box">
+  <input type="hidden" name="csrf_token" value="{{ ctx.csrf_token }}">
+  <h3>General Content Settings</h3>
+  <div class="form-grid">
+    <div class="field"><label>Site Name (FA)</label><input type="text" name="site_name_fa" dir="rtl" value="{{ settings.site_name_fa }}"></div>
+    <div class="field"><label>Site Name (EN)</label><input type="text" name="site_name_en" value="{{ settings.site_name_en }}"></div>
+    <div class="field"><label>Site Description (FA)</label><input type="text" name="site_description_fa" dir="rtl" value="{{ settings.site_description_fa }}"></div>
+    <div class="field"><label>Site Description (EN)</label><input type="text" name="site_description_en" value="{{ settings.site_description_en }}"></div>
+    <div class="field"><label>Games Per Page</label><input type="number" name="games_per_page" min="1" max="60" value="{{ settings.games_per_page }}"></div>
+    <div class="field"><label>Featured Limit</label><input type="number" name="featured_limit" min="1" max="30" value="{{ settings.featured_limit }}"></div>
+    <div class="field"><label>Logo (JPEG/PNG/WebP)</label><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></div>
+    <div class="field"><label>Favicon (JPEG/PNG/WebP)</label><input type="file" name="favicon" accept="image/jpeg,image/png,image/webp"></div>
+  </div>
+
+  {% if ctx.is_super_admin %}
+  <hr>
+  <h3>Sensitive & System Settings (Super Admin Only)</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label>Default Language</label>
+      <select name="default_language">
+        <option value="fa" {% if settings.default_language == "fa" %}selected{% endif %}>Persian (fa)</option>
+        <option value="en" {% if settings.default_language == "en" %}selected{% endif %}>English (en)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Maintenance Mode</label>
+      <select name="maintenance_mode">
+        <option value="false" {% if !settings.maintenance_mode %}selected{% endif %}>Off</option>
+        <option value="true" {% if settings.maintenance_mode %}selected{% endif %}>On</option>
+      </select>
+    </div>
+  </div>
+  {% endif %}
+
+  <button type="submit" class="btn btn-primary">Save Settings</button>
+</form>
+{% endblock %}

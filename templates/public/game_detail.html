@@ -1,0 +1,136 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ game.summary.title }} - {{ ctx.site_name }}{% endblock %}
+
+{% block content %}
+<article class="game-detail">
+  <div class="detail-hero">
+    <div class="detail-covers">
+      {% match game.summary.ps5_cover_path %}
+      {% when Some with (c5) %}
+      <figure class="cover-box">
+        <img src="/media/{{ c5 }}" alt="{{ game.summary.title }} PS5">
+        <figcaption>PS5</figcaption>
+      </figure>
+      {% when None %}{% endmatch %}
+
+      {% match game.summary.ps4_cover_path %}
+      {% when Some with (c4) %}
+      <figure class="cover-box">
+        <img src="/media/{{ c4 }}" alt="{{ game.summary.title }} PS4">
+        <figcaption>PS4</figcaption>
+      </figure>
+      {% when None %}{% endmatch %}
+    </div>
+
+    <div class="detail-info">
+      <h1>{{ game.summary.title }}</h1>
+
+      <div class="badges">
+        {% for p in game.summary.platforms %}
+        <span class="badge">{{ p.name }}</span>
+        {% endfor %}
+        {% match game.summary.age_rating_label %}
+        {% when Some with (ar) %}<span class="badge badge-age">{{ ar }}</span>{% when None %}{% endmatch %}
+      </div>
+
+      {% match game.summary.release_date %}
+      {% when Some with (rd) %}
+      <p class="meta-line"><strong>{{ ctx.t("release_date") }}:</strong> {{ rd }}</p>
+      {% when None %}{% endmatch %}
+
+      {% if !game.categories.is_empty() %}
+      <p class="meta-line"><strong>{{ ctx.t("categories") }}:</strong>
+        {% for c in game.categories %}
+        <a class="tag-link" href="/{{ ctx.lang_code }}/games?category={{ c.slug }}">{{ c.localized_name(ctx.lang_code) }}</a>
+        {% endfor %}
+      </p>
+      {% endif %}
+
+      {% if !game.game_modes.is_empty() %}
+      <p class="meta-line"><strong>{{ ctx.t("game_modes") }}:</strong>
+        {% for m in game.game_modes %}
+        <span class="tag">{{ m.localized_name(ctx.lang_code) }}</span>
+        {% endfor %}
+      </p>
+      {% endif %}
+
+      <div class="detail-like">
+        <button type="button" class="like-btn {% if game.summary.is_liked %}is-liked{% endif %}" data-game-id="{{ game.summary.id }}" data-liked="{% if game.summary.is_liked %}1{% else %}0{% endif %}">
+          &#9829; <span class="like-count">{{ game.summary.like_count }}</span>
+        </button>
+      </div>
+
+      <div class="detail-description">
+        <p>{{ game.summary.description }}</p>
+      </div>
+    </div>
+  </div>
+
+  {% if !game.images.is_empty() %}
+  <section class="section">
+    <h2>{{ ctx.t("image_gallery") }}</h2>
+    <div class="gallery-grid">
+      {% for img in game.images %}
+      {% match img.file_path %}
+      {% when Some with (fp) %}
+      <button type="button" class="gallery-thumb" data-lightbox-src="/media/{{ fp }}" data-lightbox-alt="{{ img.alt_text }}">
+        <img src="/media/{{ fp }}" alt="{{ img.alt_text }}" loading="lazy">
+      </button>
+      {% when None %}{% endmatch %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if !game.videos.is_empty() %}
+  <section class="section">
+    <h2>{{ ctx.t("video_gallery") }}</h2>
+    <div class="videos-grid">
+      {% for vid in game.videos %}
+      <div class="video-card">
+        {% if !vid.title.is_empty() %}<h4>{{ vid.title }}</h4>{% endif %}
+        {% if vid.source_type == "uploaded_file" %}
+          {% match vid.file_path %}
+          {% when Some with (vp) %}
+          <video controls preload="metadata" class="video-player">
+            <source src="/media/{{ vp }}" type="{{ vid.mime_type.as_deref().unwrap_or("video/mp4") }}">
+          </video>
+          {% when None %}{% endmatch %}
+        {% else %}
+          {% match vid.embed_src() %}
+          {% when Some with (src) %}
+          <div class="embed-wrap">
+            <iframe src="{{ src }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>
+          </div>
+          {% when None %}{% endmatch %}
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if !related_games.is_empty() %}
+  <section class="section">
+    <h2>{{ ctx.t("related_games") }}</h2>
+    <div class="games-grid">
+      {% for g in related_games %}
+      <article class="game-card">
+        <a href="/{{ ctx.lang_code }}/games/{{ g.slug }}" class="card-cover-wrap">
+          {% match g.primary_cover() %}
+          {% when Some with (cover) %}<img src="/media/{{ cover }}" alt="{{ g.title }}" loading="lazy">{% when None %}<div class="cover-placeholder">PS</div>{% endmatch %}
+        </a>
+        <div class="card-body">
+          <h3><a href="/{{ ctx.lang_code }}/games/{{ g.slug }}">{{ g.title }}</a></h3>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</article>
+
+<div id="lightbox" class="lightbox" hidden>
+  <img id="lightbox-img" src="" alt="">
+</div>
+{% endblock %}
