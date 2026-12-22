@@ -6,3 +6,4 @@
 .env
 frontend/node_modules/
 frontend/dist/
+brag-output/composition/.hyperframes/
