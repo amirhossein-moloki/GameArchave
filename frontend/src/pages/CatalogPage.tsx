@@ -76,23 +76,23 @@ export function CatalogPage({ lang }: CatalogPageProps) {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-400/15 pb-5">
         <div>
           <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">
             {t.catalogTitle}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-zinc-400">
             {totalCount} {t.resultsCount}
           </p>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="rounded-2xl border border-slate-400/15 bg-[#0a1020]/90 p-4 space-y-4">
+      <div className="rounded-2xl border border-zinc-400/15 bg-[#111114]/90 p-4 space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <form onSubmit={handleSearchSubmit} className="relative flex-1">
             <Search
-              className="pointer-events-none absolute inset-y-0 start-3.5 my-auto h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute inset-y-0 start-3.5 my-auto h-4 w-4 text-zinc-400"
               aria-hidden="true"
             />
             <input
@@ -101,12 +101,12 @@ export function CatalogPage({ lang }: CatalogPageProps) {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t.heroSearchPlaceholder}
               aria-label={t.heroSearchPlaceholder}
-              className="w-full rounded-xl border border-slate-400/20 bg-slate-900/90 py-2.5 ps-10 pe-4 text-sm text-white placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-400/20 bg-zinc-900/90 py-2.5 ps-10 pe-4 text-sm text-white placeholder:text-zinc-400 focus:border-sky-400 focus:outline-none"
             />
           </form>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 me-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 me-1">
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               {t.platforms}:
             </span>
@@ -121,8 +121,8 @@ export function CatalogPage({ lang }: CatalogPageProps) {
                 onClick={() => updateParams({ platform: tab.code || null })}
                 className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                   platform === tab.code
-                    ? 'bg-[#0070d1] text-white'
-                    : 'border border-slate-400/20 bg-slate-900 text-slate-300 hover:border-sky-400/50'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'border border-zinc-400/20 bg-zinc-900 text-zinc-300 hover:border-white/35'
                 }`}
               >
                 {tab.label}
@@ -134,8 +134,8 @@ export function CatalogPage({ lang }: CatalogPageProps) {
               onClick={() => updateParams({ featured: featured ? null : '1' })}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                 featured
-                  ? 'bg-sky-500/25 text-sky-300 border border-sky-400/60'
-                  : 'border border-slate-400/20 bg-slate-900 text-slate-300 hover:border-sky-400/50'
+                  ? 'bg-zinc-100 text-zinc-950 border border-white'
+                  : 'border border-zinc-400/20 bg-zinc-900 text-zinc-300 hover:border-white/35'
               }`}
             >
               {t.featuredOnly}
@@ -145,7 +145,7 @@ export function CatalogPage({ lang }: CatalogPageProps) {
               value={sort}
               onChange={(e) => updateParams({ sort: e.target.value })}
               aria-label={t.sortLabel}
-              className="rounded-xl border border-slate-400/20 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-sky-400 focus:outline-none"
+              className="rounded-xl border border-zinc-400/20 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 focus:border-sky-400 focus:outline-none"
             >
               <option value="newest">{t.sortNewest}</option>
               <option value="most_liked">{t.sortMostLiked}</option>
@@ -155,14 +155,14 @@ export function CatalogPage({ lang }: CatalogPageProps) {
               <option value="recently_added">{t.sortRecent}</option>
             </select>
 
-            <div className="inline-flex rounded-xl border border-slate-400/20 bg-slate-900 p-0.5">
+            <div className="inline-flex rounded-xl border border-zinc-400/20 bg-zinc-900 p-0.5">
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
                 aria-label={t.viewGrid}
                 aria-pressed={viewMode === 'grid'}
                 className={`rounded-lg p-1.5 cursor-pointer ${
-                  viewMode === 'grid' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                  viewMode === 'grid' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -173,7 +173,7 @@ export function CatalogPage({ lang }: CatalogPageProps) {
                 aria-label={t.viewList}
                 aria-pressed={viewMode === 'compact'}
                 className={`rounded-lg p-1.5 cursor-pointer ${
-                  viewMode === 'compact' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                  viewMode === 'compact' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -190,7 +190,7 @@ export function CatalogPage({ lang }: CatalogPageProps) {
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-4 rounded-xl bg-[#0070d1] px-4 py-2 text-sm font-semibold text-white cursor-pointer"
+            className="mt-4 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-white px-4 py-2 text-sm font-semibold text-white cursor-pointer"
           >
             {t.retry}
           </button>
@@ -200,18 +200,18 @@ export function CatalogPage({ lang }: CatalogPageProps) {
           {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
             <div
               key={n}
-              className="aspect-[3/4] animate-pulse rounded-2xl border border-slate-400/10 bg-slate-900/70"
+              className="aspect-[3/4] animate-pulse rounded-2xl border border-zinc-400/10 bg-zinc-900/70"
             />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-400/20 bg-slate-900/40 p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-zinc-400/20 bg-zinc-900/40 p-12 text-center">
           <h2 className="font-display text-xl font-bold text-white">{t.noResultsTitle}</h2>
-          <p className="mt-1.5 text-sm text-slate-400">{t.noResultsBody}</p>
+          <p className="mt-1.5 text-sm text-zinc-400">{t.noResultsBody}</p>
           <button
             type="button"
             onClick={() => setSearchParams(new URLSearchParams())}
-            className="mt-5 rounded-xl bg-[#0070d1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e88e5] cursor-pointer"
+            className="mt-5 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-white px-5 py-2.5 text-sm font-semibold text-white hover:bg-white cursor-pointer"
           >
             {t.resetFilters}
           </button>
@@ -238,18 +238,18 @@ export function CatalogPage({ lang }: CatalogPageProps) {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => updateParams({ page: String(page - 1) })}
-                className="rounded-xl border border-slate-400/20 bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 cursor-pointer"
+                className="rounded-xl border border-zinc-400/20 bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 cursor-pointer"
               >
                 {t.prev}
               </button>
-              <span className="text-sm font-semibold text-slate-300 tabular-nums">
+              <span className="text-sm font-semibold text-zinc-300 tabular-nums">
                 {page} / {totalPages}
               </span>
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => updateParams({ page: String(page + 1) })}
-                className="rounded-xl border border-slate-400/20 bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 cursor-pointer"
+                className="rounded-xl border border-zinc-400/20 bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 cursor-pointer"
               >
                 {t.next}
               </button>

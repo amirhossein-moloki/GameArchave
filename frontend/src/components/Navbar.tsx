@@ -25,25 +25,25 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-[#0070d1]/20 text-white border border-[#38bdf8]/40'
-        : 'text-slate-300 hover:text-white hover:bg-white/5'
+        ? 'bg-white/10 text-white border border-white/25'
+        : 'text-zinc-300 hover:text-white hover:bg-white/5'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-400/15 bg-[#050814]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-zinc-400/15 bg-[#09090b]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
           className="flex items-center gap-2.5 text-white shrink-0 group"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0070d1] to-[#004c94] shadow-[0_0_20px_rgba(0,112,209,0.4)] transition-transform group-hover:scale-105">
-            <Gamepad2 className="h-5 w-5 text-white" aria-hidden="true" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-300 text-zinc-950 shadow-[0_0_20px_rgba(255,255,255,0.14)] transition-transform group-hover:scale-105">
+            <Gamepad2 className="h-5 w-5 text-zinc-950" aria-hidden="true" />
           </span>
           <span className="flex flex-col leading-none">
             <span className="font-display text-base font-bold tracking-tight">
               {t.brand}
             </span>
-            <span className="text-[11px] font-medium text-sky-400/90">
+            <span className="text-[11px] font-medium text-zinc-400">
               {t.brandSub}
             </span>
           </span>
@@ -67,7 +67,7 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
         <div className="hidden md:flex items-center gap-2.5">
           <form onSubmit={handleSearch} className="relative">
             <Search
-              className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-zinc-400"
               aria-hidden="true"
             />
             <input
@@ -76,14 +76,14 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.heroSearchPlaceholder}
               aria-label={t.heroSearchPlaceholder}
-              className="w-56 lg:w-64 rounded-xl border border-slate-400/20 bg-slate-900/80 py-1.5 ps-9 pe-3 text-sm text-white placeholder:text-slate-400 focus:border-sky-400/70 focus:outline-none transition-colors"
+              className="w-56 lg:w-64 rounded-xl border border-zinc-400/20 bg-zinc-900/80 py-1.5 ps-9 pe-3 text-sm text-white placeholder:text-zinc-400 focus:border-sky-400/70 focus:outline-none transition-colors"
             />
           </form>
 
           <button
             type="button"
             onClick={onToggleLang}
-            className="rounded-xl border border-slate-400/25 bg-slate-900/90 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-sky-400/60 hover:bg-slate-800 transition-colors cursor-pointer"
+            className="rounded-xl border border-zinc-400/25 bg-zinc-900/90 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:border-white/40 hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             {t.switchLang}
           </button>
@@ -93,7 +93,7 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
           <button
             type="button"
             onClick={onToggleLang}
-            className="rounded-lg border border-slate-400/25 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-100 cursor-pointer"
+            className="rounded-lg border border-zinc-400/25 bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold text-zinc-100 cursor-pointer"
           >
             {t.switchLang}
           </button>
@@ -102,7 +102,7 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Menu"
             aria-expanded={mobileOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-400/20 bg-slate-900 text-slate-100 cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-400/20 bg-zinc-900 text-zinc-100 cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -110,10 +110,10 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-400/15 bg-[#070d1d] px-4 py-4 space-y-3">
+        <div className="md:hidden border-t border-zinc-400/15 bg-[#0f0f12] px-4 py-4 space-y-3">
           <form onSubmit={handleSearch} className="relative">
             <Search
-              className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-zinc-400"
               aria-hidden="true"
             />
             <input
@@ -121,7 +121,7 @@ export function Navbar({ lang, onToggleLang }: NavbarProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.heroSearchPlaceholder}
-              className="w-full rounded-xl border border-slate-400/20 bg-slate-900 py-2 ps-9 pe-3 text-sm text-white placeholder:text-slate-400 focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-400/20 bg-zinc-900 py-2 ps-9 pe-3 text-sm text-white placeholder:text-zinc-400 focus:border-sky-400 focus:outline-none"
             />
           </form>
           <div className="flex flex-col gap-1">

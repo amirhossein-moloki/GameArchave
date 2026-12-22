@@ -56,7 +56,7 @@ export function HomePage({ lang }: HomePageProps) {
           <button
             type="button"
             onClick={() => void loadData()}
-            className="mt-4 rounded-xl bg-[#0070d1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1e88e5] cursor-pointer"
+            className="mt-4 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-white px-4 py-2 text-sm font-semibold text-white hover:bg-white cursor-pointer"
           >
             {t.retry}
           </button>
@@ -66,20 +66,20 @@ export function HomePage({ lang }: HomePageProps) {
           {/* 1. Asymmetric Featured Archive */}
           {(loading || featured.length > 0) && (
             <section className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-4">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-400/15 pb-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.featuredTitle}</span>
                   </div>
                   <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
                     {t.featuredTitle}
                   </h2>
-                  <p className="mt-0.5 text-sm text-slate-400">{t.featuredSubtitle}</p>
+                  <p className="mt-0.5 text-sm text-zinc-400">{t.featuredSubtitle}</p>
                 </div>
                 <Link
                   to="/games?featured=1"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-400 hover:text-sky-300"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-200 hover:text-zinc-200"
                 >
                   <span>{t.viewAll}</span>
                   <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
@@ -88,9 +88,9 @@ export function HomePage({ lang }: HomePageProps) {
 
               {loading ? (
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-                  <div className="aspect-[16/11] animate-pulse rounded-2xl bg-slate-900/70 lg:col-span-2" />
-                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-900/70" />
-                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-900/70" />
+                  <div className="aspect-[16/11] animate-pulse rounded-2xl bg-zinc-900/70 lg:col-span-2" />
+                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-zinc-900/70" />
+                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-zinc-900/70" />
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -112,20 +112,20 @@ export function HomePage({ lang }: HomePageProps) {
           {/* 2. PlayStation Essentials (Editorial 2-up Showcase) */}
           {(loading || essentials.length > 0) && (
             <section className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-4">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-400/15 pb-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200">
                     <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.essentialsTitle}</span>
                   </div>
                   <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
                     {t.essentialsTitle}
                   </h2>
-                  <p className="mt-0.5 text-sm text-slate-400">{t.essentialsSubtitle}</p>
+                  <p className="mt-0.5 text-sm text-zinc-400">{t.essentialsSubtitle}</p>
                 </div>
                 <Link
                   to="/games?sort=most_liked"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-400 hover:text-sky-300"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-200 hover:text-zinc-200"
                 >
                   <span>{t.sortMostLiked}</span>
                   <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
@@ -134,8 +134,8 @@ export function HomePage({ lang }: HomePageProps) {
 
               {loading ? (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  <div className="aspect-[16/10] animate-pulse rounded-2xl bg-slate-900/70" />
-                  <div className="aspect-[16/10] animate-pulse rounded-2xl bg-slate-900/70" />
+                  <div className="aspect-[16/10] animate-pulse rounded-2xl bg-zinc-900/70" />
+                  <div className="aspect-[16/10] animate-pulse rounded-2xl bg-zinc-900/70" />
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -155,16 +155,16 @@ export function HomePage({ lang }: HomePageProps) {
 
           {/* 3. Browse the Collection (Standard Grid + Compact Archive Row toggle) */}
           <section className="space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-400/15 pb-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200">
                   <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.catalogTitle}</span>
                 </div>
                 <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
                   {t.catalogTitle}
                 </h2>
-                <p className="mt-0.5 text-sm text-slate-400">{t.catalogSubtitle}</p>
+                <p className="mt-0.5 text-sm text-zinc-400">{t.catalogSubtitle}</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -179,8 +179,8 @@ export function HomePage({ lang }: HomePageProps) {
                     onClick={() => setPlatform(tab.code)}
                     className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                       platform === tab.code
-                        ? 'bg-[#0070d1] text-white shadow-[0_4px_14px_rgba(0,112,209,0.4)]'
-                        : 'border border-slate-400/20 bg-slate-900/70 text-slate-300 hover:border-sky-400/50 hover:text-white'
+                        ? 'bg-zinc-100 text-zinc-950 shadow-[0_4px_14px_rgba(255,255,255,0.12)]'
+                        : 'border border-zinc-400/20 bg-zinc-900/70 text-zinc-300 hover:border-white/35 hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -191,7 +191,7 @@ export function HomePage({ lang }: HomePageProps) {
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortOption)}
                   aria-label={t.sortLabel}
-                  className="rounded-xl border border-slate-400/20 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-slate-200 focus:border-sky-400 focus:outline-none"
+                  className="rounded-xl border border-zinc-400/20 bg-zinc-900/80 px-3 py-1.5 text-xs font-semibold text-zinc-200 focus:border-sky-400 focus:outline-none"
                 >
                   <option value="newest">{t.sortNewest}</option>
                   <option value="most_liked">{t.sortMostLiked}</option>
@@ -199,14 +199,14 @@ export function HomePage({ lang }: HomePageProps) {
                   <option value="za">{t.sortZa}</option>
                 </select>
 
-                <div className="inline-flex rounded-xl border border-slate-400/20 bg-slate-900/80 p-0.5">
+                <div className="inline-flex rounded-xl border border-zinc-400/20 bg-zinc-900/80 p-0.5">
                   <button
                     type="button"
                     onClick={() => setViewMode('grid')}
                     aria-label={t.viewGrid}
                     aria-pressed={viewMode === 'grid'}
                     className={`rounded-lg p-1.5 cursor-pointer ${
-                      viewMode === 'grid' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                      viewMode === 'grid' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white'
                     }`}
                   >
                     <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -217,7 +217,7 @@ export function HomePage({ lang }: HomePageProps) {
                     aria-label={t.viewList}
                     aria-pressed={viewMode === 'compact'}
                     className={`rounded-lg p-1.5 cursor-pointer ${
-                      viewMode === 'compact' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                      viewMode === 'compact' ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-400 hover:text-white'
                     }`}
                   >
                     <List className="h-3.5 w-3.5" aria-hidden="true" />
@@ -231,18 +231,18 @@ export function HomePage({ lang }: HomePageProps) {
                 {[0, 1, 2, 3].map((n) => (
                   <div
                     key={n}
-                    className="aspect-[3/4] animate-pulse rounded-2xl border border-slate-400/10 bg-slate-900/70"
+                    className="aspect-[3/4] animate-pulse rounded-2xl border border-zinc-400/10 bg-zinc-900/70"
                   />
                 ))}
               </div>
             ) : catalog.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-400/20 bg-slate-900/40 p-10 text-center">
+              <div className="rounded-2xl border border-dashed border-zinc-400/20 bg-zinc-900/40 p-10 text-center">
                 <h3 className="font-display text-lg font-bold text-white">{t.noResultsTitle}</h3>
-                <p className="mt-1 text-sm text-slate-400">{t.noResultsBody}</p>
+                <p className="mt-1 text-sm text-zinc-400">{t.noResultsBody}</p>
                 <button
                   type="button"
                   onClick={() => setPlatform('')}
-                  className="mt-4 rounded-xl bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 cursor-pointer"
+                  className="mt-4 rounded-xl bg-zinc-800 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-700 cursor-pointer"
                 >
                   {t.resetFilters}
                 </button>
@@ -264,7 +264,7 @@ export function HomePage({ lang }: HomePageProps) {
             <div className="flex justify-center pt-2">
               <Link
                 to="/games"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-400/25 bg-slate-900/80 px-6 py-3 text-sm font-semibold text-white hover:border-sky-400/60 hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-zinc-400/25 bg-zinc-900/80 px-6 py-3 text-sm font-semibold text-white hover:border-white/40 hover:bg-zinc-800 transition-colors"
               >
                 <span>{t.viewAll}</span>
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />

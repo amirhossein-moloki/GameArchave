@@ -47,19 +47,19 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-8 w-40 animate-pulse rounded-lg bg-slate-900" />
-        <div className="h-[460px] animate-pulse rounded-3xl border border-slate-400/15 bg-slate-900/70" />
+        <div className="h-8 w-40 animate-pulse rounded-lg bg-zinc-900" />
+        <div className="h-[460px] animate-pulse rounded-3xl border border-zinc-400/15 bg-zinc-900/70" />
       </div>
     );
   }
 
   if (!game) {
     return (
-      <div className="rounded-3xl border border-slate-400/15 bg-slate-900/50 p-12 text-center">
+      <div className="rounded-3xl border border-zinc-400/15 bg-zinc-900/50 p-12 text-center">
         <h1 className="font-display text-2xl font-bold text-white">{t.noResultsTitle}</h1>
         <Link
           to="/games"
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#0070d1] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-white px-5 py-2.5 text-sm font-semibold text-white"
         >
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
           {t.backToCatalog}
@@ -89,15 +89,15 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
     <div className="space-y-12">
       <Link
         to="/games"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-400 hover:text-white transition-colors"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white transition-colors"
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         <span>{t.backToCatalog}</span>
       </Link>
 
-      <section className="grid grid-cols-1 gap-8 rounded-3xl border border-slate-400/15 bg-gradient-to-br from-[#0f172a] via-[#0a1020] to-[#050814] p-6 sm:p-10 lg:grid-cols-[340px_1fr]">
+      <section className="grid grid-cols-1 gap-8 rounded-3xl border border-zinc-400/15 bg-gradient-to-br from-[#18181b] via-[#111114] to-[#09090b] p-6 sm:p-10 lg:grid-cols-[340px_1fr]">
         <div className="space-y-3">
-          <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-slate-400/20 bg-[#050814] shadow-2xl">
+          <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-zinc-400/20 bg-[#09090b] shadow-2xl">
             {coverUrl && !imgError ? (
               <img
                 src={coverUrl}
@@ -107,8 +107,8 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-                <Gamepad2 className="h-12 w-12 text-sky-400/70" aria-hidden="true" />
-                <span className="font-display text-lg font-bold text-slate-200">{game.title}</span>
+                <Gamepad2 className="h-12 w-12 text-zinc-400" aria-hidden="true" />
+                <span className="font-display text-lg font-bold text-zinc-200">{game.title}</span>
               </div>
             )}
           </div>
@@ -123,8 +123,8 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
                 }}
                 className={`flex-1 rounded-xl py-2 text-xs font-bold cursor-pointer ${
                   activeCover === 'ps5'
-                    ? 'bg-[#0070d1] text-white'
-                    : 'border border-slate-400/20 bg-slate-900 text-slate-300'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'border border-zinc-400/20 bg-zinc-900 text-zinc-300'
                 }`}
               >
                 PS5 Cover
@@ -137,8 +137,8 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
                 }}
                 className={`flex-1 rounded-xl py-2 text-xs font-bold cursor-pointer ${
                   activeCover === 'ps4'
-                    ? 'bg-[#0070d1] text-white'
-                    : 'border border-slate-400/20 bg-slate-900 text-slate-300'
+                    ? 'bg-zinc-100 text-zinc-950'
+                    : 'border border-zinc-400/20 bg-zinc-900 text-zinc-300'
                 }`}
               >
                 PS4 Cover
@@ -148,14 +148,14 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
         </div>
 
         <div className="flex flex-col justify-center space-y-6">
-          <div className="text-xs font-bold uppercase tracking-widest text-sky-400">
+          <div className="text-xs font-bold uppercase tracking-widest text-zinc-200">
             {t.archiveEntry}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {game.platforms.map((p) => (
               <span
                 key={p.id}
-                className="rounded-lg border border-[#0070d1]/40 bg-[#0070d1]/20 px-3 py-1 text-xs font-bold text-sky-300"
+                className="rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-zinc-200"
               >
                 {p.name}
               </span>
@@ -173,9 +173,9 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
           </h1>
 
           {game.release_date && (
-            <div className="inline-flex items-center gap-2 text-sm text-slate-300">
-              <Calendar className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              <span className="font-semibold text-slate-400">{t.releaseDate}:</span>
+            <div className="inline-flex items-center gap-2 text-sm text-zinc-300">
+              <Calendar className="h-4 w-4 text-zinc-200" aria-hidden="true" />
+              <span className="font-semibold text-zinc-400">{t.releaseDate}:</span>
               <span className="tabular-nums">{game.release_date}</span>
             </div>
           )}
@@ -189,7 +189,7 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
               className={`inline-flex items-center gap-2.5 rounded-xl border px-5 py-3 text-sm font-bold tabular-nums transition-colors cursor-pointer ${
                 game.is_liked
                   ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
-                  : 'border-slate-400/25 bg-slate-900 text-white hover:border-rose-400/60'
+                  : 'border-zinc-400/25 bg-zinc-900 text-white hover:border-rose-400/60'
               }`}
             >
               <Heart
@@ -200,11 +200,11 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
             </button>
           </div>
 
-          <div className="border-t border-slate-400/15 pt-5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="border-t border-zinc-400/15 pt-5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
               {t.overview}
             </h2>
-            <p className="mt-2.5 max-w-2xl whitespace-pre-line text-base leading-relaxed text-slate-200">
+            <p className="mt-2.5 max-w-2xl whitespace-pre-line text-base leading-relaxed text-zinc-200">
               {game.description}
             </p>
           </div>
