@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background-default: #050814;
+  --color-surface-default: #0a1020;
+  --color-surface-elevated: #0f172a;
+  --color-surface-elevated-alt: #16223b;
+  --color-primary-text: #f8fafc;
+  --color-secondary-text: #94a3b8;
+  --color-muted-text: #64748b;
+  --color-accent-primary: #0070d1;
+  --color-accent-primary-hover: #1e88e5;
+  --color-accent-secondary: #38bdf8;
+  --color-border-default: rgba(148, 163, 184, 0.16);
+  --color-border-hover: rgba(56, 189, 248, 0.45);
+  --font-display: "Space Grotesk", "Vazirmatn", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Vazirmatn", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--color-background-default);
+  color: var(--color-primary-text);
+  font-family: var(--font-sans);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--color-background-default);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 112, 209, 0.18), transparent 65%),
+    radial-gradient(ellipse 55% 35% at 90% 5%, rgba(56, 189, 248, 0.08), transparent 60%);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-secondary);
+  outline-offset: 2px;
+}
+
+@keyframes studio-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.72; transform: scale(1.04); }
+}
+
+.studio-glow {
+  animation: studio-pulse 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .studio-glow {
+    animation: none;
+  }
+}
