@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
+import { AdminPage } from '@/pages/AdminPage';
 import { CatalogPage } from '@/pages/CatalogPage';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { GameDetailPage } from '@/pages/GameDetailPage';
@@ -39,6 +40,7 @@ export default function App() {
               <Route path="/games" element={<CatalogPage lang={lang} />} />
               <Route path="/games/:slug" element={<GameDetailPage lang={lang} />} />
               <Route path="/favorites" element={<FavoritesPage lang={lang} />} />
+              <Route path="/admin" element={<AdminPage />} />
             </Routes>
           </main>
           <Footer lang={lang} onToggleLang={toggleLang} />

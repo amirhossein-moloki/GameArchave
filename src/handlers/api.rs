@@ -8,6 +8,7 @@ use axum::Json;
 use axum_extra::extract::cookie::CookieJar;
 use serde::{Deserialize, Serialize};
 
+use crate::auth::{build_auth_cookie, clear_cookie, ADMIN_COOKIE_NAME};
 use crate::error::{AppError, AppResult};
 use crate::filters::GameFilterQuery;
 use crate::handlers::{
@@ -16,7 +17,7 @@ use crate::handlers::{
 };
 use crate::media::{read_field_bounded, save_upload, UploadKind};
 use crate::models::{GameDetail, GameStatus, GameSummary};
-use crate::services::{game, like, settings};
+use crate::services::{admin as admin_svc, game, game::DashboardStats, like, settings};
 use crate::state::AppState;
 
 #[derive(Serialize)]
@@ -359,6 +360,177 @@ pub async fn get_game_detail(
     let related = game::get_related_games(&state.pool, detail.summary.id, lang, guest_sid, 4).await?;
 
     Ok((jar, Json(GameDetailResponse { detail, related })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct AdminLoginPayload {
+    pub username: String,
+    pub password: String,
+}
+
+#[derive(Serialize)]
+pub struct AdminSessionResponse {
+    pub username: String,
+    pub role: String,
+    pub is_super_admin: bool,
+    pub csrf_token: String,
+}
+
+pub async fn admin_login(
+    State(state): State<AppState>,
+    peer: Option<ConnectInfo<SocketAddr>>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<AdminLoginPayload>,
+) -> AppResult<Response> {
+    let ip = extract_client_ip(peer, &headers, state.config.trust_proxy_headers);
+    state
+        .rate_limiter
+        .check_and_increment(&format!("admin_login:{ip}"), 20, Duration::from_secs(60))
+        .await?;
+
+    let (auth, raw_token) =
+        admin_svc::login_admin(&state.pool, &state.config, &payload.username, &payload.password)
+            .await?;
+    let cookie = build_auth_cookie(
+        ADMIN_COOKIE_NAME,
+        raw_token,
+        state.config.admin_session_max_hours * 3600,
+        state.config.cookie_secure,
+    );
+    Ok((
+        jar.add(cookie),
+        Json(AdminSessionResponse {
+            username: auth.username.clone(),
+            role: auth.role.as_str().to_string(),
+            is_super_admin: auth.is_super_admin(),
+            csrf_token: auth.csrf_token,
+        }),
+    )
+        .into_response())
+}
+
+pub async fn admin_logout(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+) -> AppResult<Response> {
+    let admin = require_admin(&state, &jar).await?;
+    verify_admin_csrf_header(&admin, &headers)?;
+    admin_svc::logout_admin(&state.pool, &admin).await?;
+    let cleared = clear_cookie(ADMIN_COOKIE_NAME, state.config.cookie_secure);
+    Ok((jar.add(cleared), Json(serde_json::json!({ "ok": true }))).into_response())
+}
+
+pub async fn admin_me(
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> AppResult<Json<AdminSessionResponse>> {
+    let auth = require_admin(&state, &jar).await?;
+    Ok(Json(AdminSessionResponse {
+        username: auth.username.clone(),
+        role: auth.role.as_str().to_string(),
+        is_super_admin: auth.is_super_admin(),
+        csrf_token: auth.csrf_token,
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct AdminGamesQuery {
+    pub status: Option<String>,
+    pub q: Option<String>,
+    pub page: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct AdminDashboardResponse {
+    pub stats: DashboardStats,
+    pub games: Vec<GameSummary>,
+    pub total_count: i64,
+}
+
+pub async fn admin_dashboard(
+    State(state): State<AppState>,
+    Query(query): Query<AdminGamesQuery>,
+    jar: CookieJar,
+) -> AppResult<Json<AdminDashboardResponse>> {
+    let _admin = require_admin(&state, &jar).await?;
+    let stats = game::get_dashboard_stats(&state.pool).await?;
+    let page = query.page.unwrap_or(1).max(1);
+    let (games, total_count) = game::list_admin_games(
+        &state.pool,
+        query.status.as_deref(),
+        query.q.as_deref(),
+        page,
+        50,
+    )
+    .await?;
+    Ok(Json(AdminDashboardResponse {
+        stats,
+        games,
+        total_count,
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct AdminCreateGamePayload {
+    pub slug: Option<String>,
+    pub title_en: String,
+    pub description_en: String,
+    pub title_fa: String,
+    pub description_fa: String,
+    pub release_date: Option<String>,
+    pub status: Option<String>,
+    pub is_featured: Option<bool>,
+    pub platform_ids: Vec<i64>,
+}
+
+pub async fn admin_create_game(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<AdminCreateGamePayload>,
+) -> AppResult<Json<serde_json::Value>> {
+    let admin = require_admin(&state, &jar).await?;
+    verify_admin_csrf_header(&admin, &headers)?;
+    let status = match payload.status.as_deref().unwrap_or("draft") {
+        "published" => GameStatus::Published,
+        "archived" => GameStatus::Archived,
+        _ => GameStatus::Draft,
+    };
+    let id = game::create_game(
+        &state.pool,
+        &admin,
+        game::GameWriteInput {
+            slug: payload.slug.unwrap_or_default(),
+            title_fa: payload.title_fa,
+            description_fa: payload.description_fa,
+            title_en: payload.title_en,
+            description_en: payload.description_en,
+            ps4_cover_path: None,
+            ps5_cover_path: None,
+            age_rating_id: None,
+            release_date: payload.release_date,
+            status,
+            is_featured: payload.is_featured.unwrap_or(false),
+            platform_ids: payload.platform_ids,
+            category_ids: vec![],
+            game_mode_ids: vec![],
+        },
+    )
+    .await?;
+    let detail = game::get_admin_game_by_id(&state.pool, id).await?;
+    Ok(Json(serde_json::json!({ "id": id, "slug": detail.summary.slug })))
+}
+
+pub async fn admin_get_game(
+    State(state): State<AppState>,
+    Path(game_id): Path<i64>,
+    jar: CookieJar,
+) -> AppResult<Json<GameDetail>> {
+    let _admin = require_admin(&state, &jar).await?;
+    let detail = game::get_admin_game_by_id(&state.pool, game_id).await?;
+    Ok(Json(detail))
 }
 
 pub async fn delete_game(

@@ -168,12 +168,17 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/games/:slug", get(api::get_game_detail))
         .route("/api/games/:id/like", post(api::like_game).delete(api::unlike_game))
         .route("/api/favorites", get(api::list_favorites))
+        .route("/api/admin/login", post(api::admin_login))
+        .route("/api/admin/logout", post(api::admin_logout))
+        .route("/api/admin/me", get(api::admin_me))
+        .route("/api/admin/dashboard", get(api::admin_dashboard))
+        .route("/api/admin/games", post(api::admin_create_game))
+        .route("/api/admin/games/:id", get(api::admin_get_game).delete(api::delete_game))
         .route("/api/admin/games/:id/media", post(api::upload_or_link_media))
         .route("/api/admin/games/:id/media/reorder", patch(api::reorder_media))
         .route("/api/admin/media/:id", delete(api::delete_media))
         .route("/api/admin/games/:id/status", post(api::set_game_status))
         .route("/api/admin/games/:id/featured", post(api::toggle_featured))
-        .route("/api/admin/games/:id", delete(api::delete_game))
         // Media serving with nosniff header
         .nest_service(
             "/media",

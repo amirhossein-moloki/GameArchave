@@ -9,7 +9,7 @@ use crate::filters::{apply_published_filters, apply_sort_clause, GameFilterQuery
 use crate::media::{delete_stored_file, parse_external_video_url};
 use crate::models::{AgeRating, Category, GameDetail, GameMode, GameStatus, GameSummary, MediaItem, Platform};
 use crate::services::activity;
-use crate::services::taxonomy::validate_slug;
+use crate::services::taxonomy::{slugify_from_title, validate_slug};
 
 #[derive(Debug, Clone)]
 pub struct GameWriteInput {
@@ -586,12 +586,49 @@ async fn validate_active_platforms_for_new_assignment(
     Ok(())
 }
 
+async fn resolve_game_slug(
+    pool: &SqlitePool,
+    raw_slug: &str,
+    title_en: &str,
+    exclude_id: Option<i64>,
+) -> AppResult<String> {
+    if !raw_slug.trim().is_empty() {
+        return validate_slug(raw_slug);
+    }
+    let base = slugify_from_title(title_en);
+    if base.is_empty() {
+        return Err(AppError::Validation(
+            "English title or a valid slug is required to generate URL slug".to_string(),
+        ));
+    }
+    let mut candidate = base.clone();
+    let mut suffix = 2i64;
+    loop {
+        let exists: Option<i64> = match exclude_id {
+            Some(eid) => sqlx::query_scalar("SELECT id FROM games WHERE slug = ? AND id != ?")
+                .bind(&candidate)
+                .bind(eid)
+                .fetch_optional(pool)
+                .await?,
+            None => sqlx::query_scalar("SELECT id FROM games WHERE slug = ?")
+                .bind(&candidate)
+                .fetch_optional(pool)
+                .await?,
+        };
+        if exists.is_none() {
+            return Ok(candidate);
+        }
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+}
+
 pub async fn create_game(
     pool: &SqlitePool,
     actor: &AuthAdmin,
     input: GameWriteInput,
 ) -> AppResult<i64> {
-    let slug = validate_slug(&input.slug)?;
+    let slug = resolve_game_slug(pool, &input.slug, &input.title_en, None).await?;
     if input.title_fa.trim().is_empty() || input.description_fa.trim().is_empty() {
         return Err(AppError::Validation(
             "Persian title and Persian description are required".to_string(),
@@ -689,7 +726,7 @@ pub async fn update_game(
     input: GameWriteInput,
 ) -> AppResult<()> {
     let existing = get_admin_game_by_id(pool, game_id).await?;
-    let slug = validate_slug(&input.slug)?;
+    let slug = resolve_game_slug(pool, &input.slug, &input.title_en, Some(game_id)).await?;
     if input.title_fa.trim().is_empty() || input.description_fa.trim().is_empty() {
         return Err(AppError::Validation(
             "Persian title and Persian description are required".to_string(),

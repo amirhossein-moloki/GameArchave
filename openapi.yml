@@ -166,6 +166,69 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/GameSummary"
+  /api/admin/login:
+    post:
+      summary: Authenticate administrator and set HttpOnly phonepro_admin cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Authenticated admin session metadata and CSRF token
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/logout:
+    post:
+      summary: End current administrator session
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Logged out
+  /api/admin/me:
+    get:
+      summary: Inspect current authenticated administrator session
+      security:
+        - AdminCookie: []
+      responses:
+        "200":
+          description: Current admin session
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+  /api/admin/dashboard:
+    get:
+      summary: Get dashboard statistics and paginated admin games list
+      security:
+        - AdminCookie: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dashboard stats and games list
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
   /api/admin/games/{id}/media:
     post:
       summary: Upload gallery image/video or add YouTube/Aparat/Vimeo external video URL
@@ -305,7 +368,63 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
         "403":
           $ref: "#/components/responses/ErrorResponse"
+  /api/admin/games:
+    post:
+      summary: Create a new game (auto-generates URL slug from English title if slug is omitted)
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title_en, title_fa, description_fa, platform_ids]
+              properties:
+                slug:
+                  type: string
+                title_en:
+                  type: string
+                description_en:
+                  type: string
+                title_fa:
+                  type: string
+                description_fa:
+                  type: string
+                release_date:
+                  type: string
+                status:
+                  type: string
+                  enum: [draft, published, archived]
+                is_featured:
+                  type: boolean
+                platform_ids:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "200":
+          description: Created game ID and resolved slug
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
   /api/admin/games/{id}:
+    get:
+      summary: Get full game detail and media items for admin editing
+      security:
+        - AdminCookie: []
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+      responses:
+        "200":
+          description: Game detail
+        "401":
+          $ref: "#/components/responses/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
     delete:
       summary: Permanently delete a game and its media (Super Admin only)
       security:

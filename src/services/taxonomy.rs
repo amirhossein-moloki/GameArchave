@@ -11,6 +11,41 @@ const CACHE_CATEGORIES_ACTIVE: &str = "tax:categories:active";
 const CACHE_AGE_RATINGS_ACTIVE: &str = "tax:age_ratings:active";
 const CACHE_GAME_MODES_ACTIVE: &str = "tax:game_modes:active";
 
+/// Generates a clean, URL-safe ASCII slug from an English title (transliterating common accents).
+pub fn slugify_from_title(title: &str) -> String {
+    let mut out = String::with_capacity(title.len());
+    let mut prev_dash = true;
+    for ch in title.trim().chars() {
+        if matches!(ch, '\'' | '\u{2019}' | '\u{2122}' | '\u{00AE}') {
+            continue;
+        }
+        let mapped = match ch.to_ascii_lowercase() {
+            'a'..='z' | '0'..='9' => Some(ch.to_ascii_lowercase()),
+            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'Á' | 'À' | 'Â' | 'Ä' | 'Ã' | 'Å' => Some('a'),
+            'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => Some('e'),
+            'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Ì' | 'Î' | 'Ï' => Some('i'),
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Õ' | 'Ø' => Some('o'),
+            'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => Some('u'),
+            'ñ' | 'Ñ' => Some('n'),
+            'ç' | 'Ç' => Some('c'),
+            _ => None,
+        };
+        if let Some(c) = mapped {
+            out.push(c);
+            prev_dash = false;
+        } else if !prev_dash {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    let trimmed = out.trim_end_matches('-');
+    if trimmed.len() <= 100 {
+        trimmed.to_string()
+    } else {
+        trimmed[..100].trim_end_matches('-').to_string()
+    }
+}
+
 pub fn validate_slug(slug: &str) -> AppResult<String> {
     let s = slug.trim().to_ascii_lowercase();
     if s.is_empty()
@@ -153,6 +188,7 @@ pub async fn update_platform(
     .await;
     Ok(())
 }
+
 
 // --- Categories ---
 
@@ -355,6 +391,7 @@ pub async fn update_category(
     Ok(())
 }
 
+
 // --- Age Ratings ---
 
 pub async fn list_age_ratings(pool: &SqlitePool, cache: &TtlCache, only_active: bool) -> AppResult<Vec<AgeRating>> {
@@ -474,6 +511,7 @@ pub async fn update_age_rating(
     .await;
     Ok(())
 }
+
 
 // --- Game Modes ---
 
@@ -638,4 +676,17 @@ pub async fn update_game_mode(
     )
     .await;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::slugify_from_title;
+
+    #[test]
+    fn test_slugify_from_english_title() {
+        assert_eq!(slugify_from_title("God of War Ragnarök"), "god-of-war-ragnarok");
+        assert_eq!(slugify_from_title("Marvel's Spider-Man 2"), "marvels-spider-man-2");
+        assert_eq!(slugify_from_title("  The Last of Us™: Part I  "), "the-last-of-us-part-i");
+        assert_eq!(slugify_from_title("Ghost of Tsushima Director's Cut"), "ghost-of-tsushima-directors-cut");
+    }
 }
