@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame, Sparkles } from 'lucide-react';
-import { GameCard } from '@/components/GameCard';
+import { ArrowRight, Bookmark, Compass, LayoutGrid, List, Sparkles } from 'lucide-react';
+import { GameArchiveCard } from '@/components/GameArchiveCard';
 import { Ps5Hero } from '@/components/Ps5Hero';
 import { fetchGames } from '@/lib/api';
 import { copy } from '@/lib/i18n';
@@ -14,9 +14,11 @@ interface HomePageProps {
 export function HomePage({ lang }: HomePageProps) {
   const t = copy[lang];
   const [featured, setFeatured] = useState<GameSummary[]>([]);
+  const [essentials, setEssentials] = useState<GameSummary[]>([]);
   const [catalog, setCatalog] = useState<GameSummary[]>([]);
   const [platform, setPlatform] = useState<string>('');
   const [sort, setSort] = useState<SortOption>('newest');
+  const [viewMode, setViewMode] = useState<'grid' | 'compact'>('grid');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,14 +26,16 @@ export function HomePage({ lang }: HomePageProps) {
     setLoading(true);
     setError(null);
     try {
-      const [featRes, catRes] = await Promise.all([
-        fetchGames({ lang, featured: true, perPage: 4, sort: 'most_liked' }),
+      const [featRes, essRes, catRes] = await Promise.all([
+        fetchGames({ lang, featured: true, perPage: 3, sort: 'newest' }),
+        fetchGames({ lang, perPage: 2, sort: 'most_liked' }),
         fetchGames({ lang, platform: platform || undefined, sort, perPage: 8 }),
       ]);
       setFeatured(featRes.items);
+      setEssentials(essRes.items);
       setCatalog(catRes.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load catalog');
+      setError(err instanceof Error ? err.message : 'Failed to load archive');
     } finally {
       setLoading(false);
     }
@@ -42,7 +46,7 @@ export function HomePage({ lang }: HomePageProps) {
   }, [loadData]);
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-16">
       <Ps5Hero lang={lang} />
 
       {error ? (
@@ -59,9 +63,9 @@ export function HomePage({ lang }: HomePageProps) {
         </div>
       ) : (
         <>
-          {/* Featured Showcase */}
+          {/* 1. Asymmetric Featured Archive */}
           {(loading || featured.length > 0) && (
-            <section className="space-y-5">
+            <section className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-4">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
@@ -83,21 +87,64 @@ export function HomePage({ lang }: HomePageProps) {
               </div>
 
               {loading ? (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {[0, 1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="aspect-[3/4] animate-pulse rounded-2xl border border-slate-400/10 bg-slate-900/70"
-                    />
-                  ))}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
+                  <div className="aspect-[16/11] animate-pulse rounded-2xl bg-slate-900/70 lg:col-span-2" />
+                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-900/70" />
+                  <div className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-900/70" />
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {featured.map((game, i) => (
-                    <GameCard
+                    <div key={game.id} className={i === 0 ? 'sm:col-span-2' : ''}>
+                      <GameArchiveCard
+                        game={game}
+                        variant={i === 0 ? 'featured' : 'standard'}
+                        eyebrowLabel={t.featuredTitle}
+                        index={i}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* 2. PlayStation Essentials (Editorial 2-up Showcase) */}
+          {(loading || essentials.length > 0) && (
+            <section className="space-y-6">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-4">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
+                    <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.essentialsTitle}</span>
+                  </div>
+                  <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+                    {t.essentialsTitle}
+                  </h2>
+                  <p className="mt-0.5 text-sm text-slate-400">{t.essentialsSubtitle}</p>
+                </div>
+                <Link
+                  to="/games?sort=most_liked"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-400 hover:text-sky-300"
+                >
+                  <span>{t.sortMostLiked}</span>
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                </Link>
+              </div>
+
+              {loading ? (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div className="aspect-[16/10] animate-pulse rounded-2xl bg-slate-900/70" />
+                  <div className="aspect-[16/10] animate-pulse rounded-2xl bg-slate-900/70" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {essentials.map((game, i) => (
+                    <GameArchiveCard
                       key={game.id}
                       game={game}
-                      featuredLabel={t.featuredTitle}
+                      variant="editorial"
+                      eyebrowLabel={t.essentialsTitle}
                       index={i}
                     />
                   ))}
@@ -106,12 +153,12 @@ export function HomePage({ lang }: HomePageProps) {
             </section>
           )}
 
-          {/* Live Catalog Discovery */}
+          {/* 3. Browse the Collection (Standard Grid + Compact Archive Row toggle) */}
           <section className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-400/15 pb-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
-                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.catalogTitle}</span>
                 </div>
                 <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
@@ -151,6 +198,31 @@ export function HomePage({ lang }: HomePageProps) {
                   <option value="az">{t.sortAz}</option>
                   <option value="za">{t.sortZa}</option>
                 </select>
+
+                <div className="inline-flex rounded-xl border border-slate-400/20 bg-slate-900/80 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('grid')}
+                    aria-label={t.viewGrid}
+                    aria-pressed={viewMode === 'grid'}
+                    className={`rounded-lg p-1.5 cursor-pointer ${
+                      viewMode === 'grid' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('compact')}
+                    aria-label={t.viewList}
+                    aria-pressed={viewMode === 'compact'}
+                    className={`rounded-lg p-1.5 cursor-pointer ${
+                      viewMode === 'compact' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -175,10 +247,16 @@ export function HomePage({ lang }: HomePageProps) {
                   {t.resetFilters}
                 </button>
               </div>
+            ) : viewMode === 'compact' ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {catalog.map((game, i) => (
+                  <GameArchiveCard key={game.id} game={game} variant="compact" index={i} />
+                ))}
+              </div>
             ) : (
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {catalog.map((game, i) => (
-                  <GameCard key={game.id} game={game} index={i} />
+                  <GameArchiveCard key={game.id} game={game} variant="standard" index={i} />
                 ))}
               </div>
             )}

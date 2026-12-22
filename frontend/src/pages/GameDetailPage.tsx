@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Gamepad2, Heart, ShieldCheck } from 'lucide-react';
-import { GameCard } from '@/components/GameCard';
+import { GameArchiveCard } from '@/components/GameArchiveCard';
 import { fetchGames, toggleGameLike } from '@/lib/api';
 import { copy } from '@/lib/i18n';
 import type { GameSummary, Lang } from '@/types/game';
@@ -148,6 +148,9 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
         </div>
 
         <div className="flex flex-col justify-center space-y-6">
+          <div className="text-xs font-bold uppercase tracking-widest text-sky-400">
+            {t.archiveEntry}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {game.platforms.map((p) => (
               <span
@@ -213,7 +216,7 @@ export function GameDetailPage({ lang }: GameDetailPageProps) {
           <h2 className="font-display text-2xl font-bold text-white">{t.relatedTitles}</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((item, i) => (
-              <GameCard key={item.id} game={item} index={i} />
+              <GameArchiveCard key={item.id} game={item} variant="standard" index={i} />
             ))}
           </div>
         </section>

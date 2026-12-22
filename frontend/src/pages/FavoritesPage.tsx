@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
-import { GameCard } from '@/components/GameCard';
+import { GameArchiveCard } from '@/components/GameArchiveCard';
 import { fetchFavorites } from '@/lib/api';
 import { copy } from '@/lib/i18n';
 import type { GameSummary, Lang } from '@/types/game';
@@ -86,9 +86,10 @@ export function FavoritesPage({ lang }: FavoritesPageProps) {
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {games.map((game, i) => (
-            <GameCard
+            <GameArchiveCard
               key={game.id}
               game={game}
+              variant="standard"
               index={i}
               onLikeUpdated={handleLikeUpdated}
             />

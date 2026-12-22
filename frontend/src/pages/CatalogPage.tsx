@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal } from 'lucide-react';
-import { GameCard } from '@/components/GameCard';
+import { LayoutGrid, List, Search, SlidersHorizontal } from 'lucide-react';
+import { GameArchiveCard } from '@/components/GameArchiveCard';
 import { fetchGames } from '@/lib/api';
 import { copy } from '@/lib/i18n';
 import type { GameSummary, Lang, SortOption } from '@/types/game';
@@ -21,6 +21,7 @@ export function CatalogPage({ lang }: CatalogPageProps) {
   const page = Math.max(1, Number(searchParams.get('page') || '1') || 1);
 
   const [searchInput, setSearchInput] = useState(q);
+  const [viewMode, setViewMode] = useState<'grid' | 'compact'>('grid');
   const [items, setItems] = useState<GameSummary[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -153,6 +154,31 @@ export function CatalogPage({ lang }: CatalogPageProps) {
               <option value="oldest">{t.sortOldest}</option>
               <option value="recently_added">{t.sortRecent}</option>
             </select>
+
+            <div className="inline-flex rounded-xl border border-slate-400/20 bg-slate-900 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label={t.viewGrid}
+                aria-pressed={viewMode === 'grid'}
+                className={`rounded-lg p-1.5 cursor-pointer ${
+                  viewMode === 'grid' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('compact')}
+                aria-label={t.viewList}
+                aria-pressed={viewMode === 'compact'}
+                className={`rounded-lg p-1.5 cursor-pointer ${
+                  viewMode === 'compact' ? 'bg-[#0070d1] text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -192,11 +218,19 @@ export function CatalogPage({ lang }: CatalogPageProps) {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {items.map((game, i) => (
-              <GameCard key={game.id} game={game} index={i} />
-            ))}
-          </div>
+          {viewMode === 'compact' ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {items.map((game, i) => (
+                <GameArchiveCard key={game.id} game={game} variant="compact" index={i} />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {items.map((game, i) => (
+                <GameArchiveCard key={game.id} game={game} variant="standard" index={i} />
+              ))}
+            </div>
+          )}
 
           {totalPages > 1 && (
             <nav className="flex items-center justify-center gap-4 pt-4" aria-label="Pagination">
