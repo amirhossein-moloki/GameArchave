@@ -76,22 +76,21 @@ async fn setup_app() -> (tempfile::TempDir, axum::Router, i64, String) {
 }
 
 #[tokio::test]
-async fn test_ssr_routes_locales_api_likes_and_rbac() {
+async fn test_api_routes_locales_likes_and_rbac() {
     let (_dir, app, game_id, editor_token) = setup_app().await;
 
-    // 1. Root redirects to /fa/
-    let res = app
+    // 1. Removed SSR routes return 404 Not Found
+    let res_root = app
         .clone()
         .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
         .await
         .unwrap();
-    assert_eq!(res.status(), StatusCode::TEMPORARY_REDIRECT);
-    assert_eq!(res.headers().get(header::LOCATION).unwrap(), "/fa/");
+    assert_eq!(res_root.status(), StatusCode::NOT_FOUND);
 
-    // 2. /fa/ renders RTL HTML, sets CSRF cookie, and includes strict security headers
+    // 2. /api/games?lang=fa returns localized FA JSON and includes strict security headers
     let res = app
         .clone()
-        .oneshot(Request::builder().uri("/fa/").body(Body::empty()).unwrap())
+        .oneshot(Request::builder().uri("/api/games?lang=fa").body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
@@ -104,40 +103,26 @@ async fn test_ssr_routes_locales_api_likes_and_rbac() {
         .to_str()
         .unwrap()
         .contains("script-src 'self'"));
-    let set_cookies: Vec<String> = res
-        .headers()
-        .get_all(header::SET_COOKIE)
-        .iter()
-        .map(|v| v.to_str().unwrap().to_string())
-        .collect();
-    let csrf_cookie = set_cookies
-        .iter()
-        .find(|c| c.starts_with("phonepro_csrf="))
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap()
-        .strip_prefix("phonepro_csrf=")
-        .unwrap()
-        .to_string();
 
     let body = res.into_body().collect().await.unwrap().to_bytes();
-    let html = String::from_utf8_lossy(&body);
-    assert!(html.contains("dir=\"rtl\""));
-    assert!(html.contains("مرد عنکبوتی ۲"));
-    assert!(!html.contains("onclick="));
+    let json_fa = String::from_utf8_lossy(&body);
+    assert!(json_fa.contains("مرد عنکبوتی ۲"));
 
-    // 3. /en/games renders LTR HTML
+    // 3. /api/games?lang=en&platform=ps5 returns localized EN JSON
     let res = app
         .clone()
-        .oneshot(Request::builder().uri("/en/games?platform=ps5").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/api/games?lang=en&platform=ps5")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
     let body = res.into_body().collect().await.unwrap().to_bytes();
-    let html = String::from_utf8_lossy(&body);
-    assert!(html.contains("dir=\"ltr\""));
-    assert!(html.contains("Marvel&#x27;s Spider-Man 2") || html.contains("Marvel's Spider-Man 2"));
+    let json_en = String::from_utf8_lossy(&body);
+    assert!(json_en.contains("Marvel's Spider-Man 2"));
 
     // 4. Like API requires CSRF token
     let res_no_csrf = app
@@ -153,7 +138,8 @@ async fn test_ssr_routes_locales_api_likes_and_rbac() {
         .unwrap();
     assert_eq!(res_no_csrf.status(), StatusCode::FORBIDDEN);
 
-    // 5. Like API succeeds with CSRF cookie + header and returns guest session cookie
+    // 5. Like API succeeds with matching CSRF cookie + header and returns guest session cookie
+    let csrf_cookie = "test-csrf-token-value";
     let res_like = app
         .clone()
         .oneshot(
@@ -161,7 +147,7 @@ async fn test_ssr_routes_locales_api_likes_and_rbac() {
                 .method("POST")
                 .uri(format!("/api/games/{game_id}/like"))
                 .header(header::COOKIE, format!("phonepro_csrf={csrf_cookie}"))
-                .header("X-CSRF-Token", &csrf_cookie)
+                .header("X-CSRF-Token", csrf_cookie)
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -197,30 +183,18 @@ async fn test_ssr_routes_locales_api_likes_and_rbac() {
     let fav_json = String::from_utf8_lossy(&fav_bytes);
     assert!(fav_json.contains("spider-man-2"));
 
-    // 7. Regular Admin is forbidden from /admin/admins and /admin/activity (Super Admin only)
-    let res_admins = app
+    // 7. Regular Admin is forbidden from Super Admin delete endpoint
+    let res_delete = app
         .clone()
         .oneshot(
             Request::builder()
-                .uri("/admin/admins")
+                .method("DELETE")
+                .uri(format!("/api/admin/games/{game_id}"))
                 .header(header::COOKIE, format!("phonepro_admin={editor_token}"))
                 .body(Body::empty())
                 .unwrap(),
         )
         .await
         .unwrap();
-    assert_eq!(res_admins.status(), StatusCode::FORBIDDEN);
-
-    let res_activity = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .uri("/admin/activity")
-                .header(header::COOKIE, format!("phonepro_admin={editor_token}"))
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(res_activity.status(), StatusCode::FORBIDDEN);
+    assert_eq!(res_delete.status(), StatusCode::FORBIDDEN);
 }

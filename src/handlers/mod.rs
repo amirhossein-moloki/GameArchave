@@ -1,17 +1,15 @@
-pub mod admin;
 pub mod api;
-pub mod public;
 
 use std::net::SocketAddr;
 
-use askama::Template;
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Request};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::middleware::{self, Next};
-use axum::response::{Html, IntoResponse, Response};
+use axum::response::Response;
 use axum::routing::{delete, get, patch, post};
-use axum::Router;
+use axum::{Json, Router};
 use axum_extra::extract::cookie::CookieJar;
+use serde_json::json;
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 
@@ -21,19 +19,7 @@ use crate::auth::{
     ADMIN_COOKIE_NAME, CSRF_COOKIE_NAME, GUEST_COOKIE_NAME,
 };
 use crate::error::{AppError, AppResult};
-use crate::i18n::Lang;
 use crate::state::AppState;
-
-pub fn render_template<T: Template>(tmpl: T) -> AppResult<Response> {
-    let html = tmpl
-        .render()
-        .map_err(|e| AppError::Internal(format!("Template render error: {e}")))?;
-    Ok(Html(html).into_response())
-}
-
-pub fn parse_lang(lang: &str) -> AppResult<Lang> {
-    Lang::from_code(lang).ok_or(AppError::NotFound)
-}
 
 pub fn extract_client_ip(
     peer: Option<ConnectInfo<SocketAddr>>,
@@ -172,37 +158,11 @@ pub async fn require_super_admin(state: &AppState, jar: &CookieJar) -> AppResult
 
 pub fn build_router(state: AppState) -> Router {
     let media_service = ServeDir::new(&state.config.uploads_dir);
-    let static_service = ServeDir::new("static");
 
     // 160 MB body limit accommodates 150 MB video upload + multipart framing
     let upload_body_limit = state.config.max_video_bytes + 10 * 1024 * 1024;
 
     Router::new()
-        // Public SSR
-        .route("/", get(public::root_redirect))
-        .route("/:lang", get(public::home_page))
-        .route("/:lang/", get(public::home_page))
-        .route("/:lang/games", get(public::games_catalog_page))
-        .route("/:lang/games/:slug", get(public::game_detail_page))
-        .route("/:lang/categories", get(public::categories_page))
-        .route("/:lang/favorites", get(public::favorites_page))
-        // Admin Auth
-        .route("/admin/login", get(admin::login_page).post(admin::login_submit))
-        .route("/admin/logout", post(admin::logout_submit))
-        // Admin CMS
-        .route("/admin", get(admin::dashboard_page))
-        .route("/admin/", get(admin::dashboard_page))
-        .route("/admin/games", get(admin::games_list_page))
-        .route("/admin/games/new", get(admin::game_new_page).post(admin::game_create_submit))
-        .route("/admin/games/:id/edit", get(admin::game_edit_page).post(admin::game_update_submit))
-        .route("/admin/games/:id/delete", post(admin::game_delete_submit))
-        .route("/admin/categories", get(admin::categories_page).post(admin::categories_submit))
-        .route("/admin/platforms", get(admin::platforms_page).post(admin::platforms_submit))
-        .route("/admin/age-ratings", get(admin::age_ratings_page).post(admin::age_ratings_submit))
-        .route("/admin/game-modes", get(admin::game_modes_page).post(admin::game_modes_submit))
-        .route("/admin/admins", get(admin::admins_page).post(admin::admins_submit))
-        .route("/admin/settings", get(admin::settings_page).post(admin::settings_submit))
-        .route("/admin/activity", get(admin::activity_page))
         // REST API
         .route("/api/games", get(api::list_games))
         .route("/api/games/:id/like", post(api::like_game).delete(api::unlike_game))
@@ -213,8 +173,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/admin/games/:id/status", post(api::set_game_status))
         .route("/api/admin/games/:id/featured", post(api::toggle_featured))
         .route("/api/admin/games/:id", delete(api::delete_game))
-        // Static & Media serving with nosniff header
-        .nest_service("/static", static_service)
+        // Media serving with nosniff header
         .nest_service(
             "/media",
             axum::Router::new()
@@ -230,9 +189,9 @@ pub fn build_router(state: AppState) -> Router {
         .with_state(state)
 }
 
-async fn fallback_not_found() -> (StatusCode, Html<&'static str>) {
+async fn fallback_not_found() -> (StatusCode, Json<serde_json::Value>) {
     (
         StatusCode::NOT_FOUND,
-        Html("<!doctype html><html><body><h1>404 - Not Found</h1></body></html>"),
+        Json(json!({ "error": "Not Found" })),
     )
 }
