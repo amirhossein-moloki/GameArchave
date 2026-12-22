@@ -124,6 +124,36 @@ async fn test_api_routes_locales_likes_and_rbac() {
     let json_en = String::from_utf8_lossy(&body);
     assert!(json_en.contains("Marvel's Spider-Man 2"));
 
+    // 3b. /api/games/{slug}?lang=en returns full GameDetail + related games, unknown slug returns 404
+    let res_detail = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/games/spider-man-2?lang=en")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_detail.status(), StatusCode::OK);
+    let detail_bytes = res_detail.into_body().collect().await.unwrap().to_bytes();
+    let detail_json = String::from_utf8_lossy(&detail_bytes);
+    assert!(detail_json.contains("spider-man-2"));
+    assert!(detail_json.contains("\"images\""));
+    assert!(detail_json.contains("\"videos\""));
+
+    let res_missing = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/games/does-not-exist?lang=en")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_missing.status(), StatusCode::NOT_FOUND);
+
     // 4. Like API requires CSRF token
     let res_no_csrf = app
         .clone()

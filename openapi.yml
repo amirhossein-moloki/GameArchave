@@ -86,6 +86,32 @@ paths:
                 $ref: "#/components/schemas/PaginatedGamesResponse"
         "429":
           $ref: "#/components/responses/ErrorResponse"
+  /api/games/{slug}:
+    get:
+      summary: Get full published game detail, categories, modes, media archive, and related games
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: lang
+          in: query
+          schema:
+            type: string
+            enum: [fa, en]
+            default: fa
+      responses:
+        "200":
+          description: Full game archive detail with images, videos, and related titles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetailResponse"
+        "404":
+          $ref: "#/components/responses/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/ErrorResponse"
   /api/games/{id}/like:
     post:
       summary: Like a published game using anonymous guest session
@@ -402,3 +428,115 @@ components:
           type: boolean
         like_count:
           type: integer
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name_fa:
+          type: string
+        name_en:
+          type: string
+        description_fa:
+          type: string
+        description_en:
+          type: string
+    GameMode:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name_fa:
+          type: string
+        name_en:
+          type: string
+    MediaItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        game_id:
+          type: integer
+        media_type:
+          type: string
+          enum: [image, video]
+        source_type:
+          type: string
+          enum: [uploaded_file, external_url]
+        file_path:
+          type: string
+          nullable: true
+        external_url:
+          type: string
+          nullable: true
+        embed_provider:
+          type: string
+          nullable: true
+          enum: [youtube, aparat, vimeo, null]
+        embed_id:
+          type: string
+          nullable: true
+        thumbnail_path:
+          type: string
+          nullable: true
+        title:
+          type: string
+        alt_text:
+          type: string
+        mime_type:
+          type: string
+          nullable: true
+        file_size_bytes:
+          type: integer
+          nullable: true
+        display_order:
+          type: integer
+    GameDetail:
+      type: object
+      properties:
+        summary:
+          $ref: "#/components/schemas/GameSummary"
+        title_fa:
+          type: string
+        description_fa:
+          type: string
+        title_en:
+          type: string
+        description_en:
+          type: string
+        age_rating_id:
+          type: integer
+          nullable: true
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        game_modes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameMode"
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaItem"
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaItem"
+        created_at:
+          type: string
+        updated_at:
+          type: string
+    GameDetailResponse:
+      type: object
+      properties:
+        detail:
+          $ref: "#/components/schemas/GameDetail"
+        related:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSummary"

@@ -165,6 +165,7 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         // REST API
         .route("/api/games", get(api::list_games))
+        .route("/api/games/:slug", get(api::get_game_detail))
         .route("/api/games/:id/like", post(api::like_game).delete(api::unlike_game))
         .route("/api/favorites", get(api::list_favorites))
         .route("/api/admin/games/:id/media", post(api::upload_or_link_media))

@@ -1,4 +1,11 @@
-import type { GameSummary, Lang, LikeState, PaginatedGamesResponse, SortOption } from '@/types/game';
+import type {
+  GameDetailResponse,
+  GameSummary,
+  Lang,
+  LikeState,
+  PaginatedGamesResponse,
+  SortOption,
+} from '@/types/game';
 
 function getCookie(name: string): string | null {
   const prefix = `${name}=`;
@@ -46,6 +53,17 @@ export async function fetchGames(params: GamesQueryParams): Promise<PaginatedGam
   if (params.perPage) qs.set('per_page', String(params.perPage));
 
   const res = await fetch(`/api/games?${qs.toString()}`, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchGameDetail(slug: string, lang: Lang): Promise<GameDetailResponse> {
+  const res = await fetch(`/api/games/${encodeURIComponent(slug)}?lang=${lang}`, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
   });

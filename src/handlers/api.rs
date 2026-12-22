@@ -15,7 +15,7 @@ use crate::handlers::{
     verify_guest_csrf,
 };
 use crate::media::{read_field_bounded, save_upload, UploadKind};
-use crate::models::{GameStatus, GameSummary};
+use crate::models::{GameDetail, GameStatus, GameSummary};
 use crate::services::{game, like, settings};
 use crate::state::AppState;
 
@@ -314,6 +314,51 @@ pub async fn toggle_featured(
     verify_admin_csrf_header(&admin, &headers)?;
     let is_featured = game::toggle_game_featured(&state.pool, &admin, game_id).await?;
     Ok(Json(serde_json::json!({ "is_featured": is_featured })))
+}
+
+#[derive(Serialize)]
+pub struct GameDetailResponse {
+    pub detail: GameDetail,
+    pub related: Vec<GameSummary>,
+}
+
+#[derive(Deserialize)]
+pub struct LangQuery {
+    pub lang: Option<String>,
+}
+
+pub async fn get_game_detail(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+    Query(query): Query<LangQuery>,
+    peer: Option<ConnectInfo<SocketAddr>>,
+    jar: CookieJar,
+    headers: HeaderMap,
+) -> AppResult<Response> {
+    let ip = extract_client_ip(peer, &headers, state.config.trust_proxy_headers);
+    state
+        .rate_limiter
+        .check_and_increment(&format!("api_game_detail:{ip}"), 120, Duration::from_secs(60))
+        .await?;
+
+    let ws = settings::get_settings(&state.pool, &state.cache).await?;
+    if ws.maintenance_mode {
+        return Err(AppError::ServiceUnavailable(
+            "The site is temporarily under maintenance".to_string(),
+        ));
+    }
+
+    let lang = query
+        .lang
+        .as_deref()
+        .filter(|l| *l == "fa" || *l == "en")
+        .unwrap_or("fa");
+
+    let (jar, guest_sid) = resolve_or_create_guest(&state, jar, &headers, false, false).await?;
+    let detail = game::get_published_game_by_slug(&state.pool, &slug, lang, guest_sid).await?;
+    let related = game::get_related_games(&state.pool, detail.summary.id, lang, guest_sid, 4).await?;
+
+    Ok((jar, Json(GameDetailResponse { detail, related })).into_response())
 }
 
 pub async fn delete_game(
