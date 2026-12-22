@@ -36,8 +36,10 @@ export function Ps5Hero({ lang }: Ps5HeroProps) {
       <div className="relative sm:min-h-[540px] lg:min-h-[580px] flex items-center">
         <img
           src="/images/ps5-hero.jpg"
-          alt="PlayStation 5 console and DualSense wireless controller in dark blue studio lighting"
-          className="hidden sm:block absolute inset-0 h-full w-full object-cover object-[78%_center] lg:object-right"
+          alt="PlayStation 5 console and DualSense wireless controller in dark studio lighting"
+          className={`hidden sm:block absolute inset-0 h-full w-full object-cover object-[78%_center] lg:object-right ${
+            lang === 'fa' ? '-scale-x-100' : ''
+          }`}
         />
 
         {/* Controlled directional scrims preserving console clarity while ensuring >=4.5:1 text contrast */}
