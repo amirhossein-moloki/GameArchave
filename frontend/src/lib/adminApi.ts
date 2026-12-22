@@ -149,8 +149,9 @@ export async function deleteAdminMedia(mediaId: number, csrfToken: string): Prom
 
 export function slugifyFromTitle(title: string): string {
   return title
+    .replace(/['’™®]/g, '')
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f'’™®]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
