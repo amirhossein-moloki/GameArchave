@@ -3,9 +3,9 @@ import type { Lang } from '@/types/game';
 export const copy = {
   en: {
     brand: 'PhonePro',
-    brandSub: 'PlayStation Archive',
-    navHome: 'Home',
-    navGames: 'Archive',
+    brandSub: 'PS Archive',
+    navHome: 'Discover',
+    navGames: 'Browse',
     navFavorites: 'Collection',
     switchLang: 'فارسی',
     heroEyebrow: 'PlayStation 5 & PS4 Archive',
@@ -72,9 +72,9 @@ export const copy = {
   },
   fa: {
     brand: 'فون‌پرو',
-    brandSub: 'آرشیو پلی‌استیشن',
-    navHome: 'خانه',
-    navGames: 'آرشیو',
+    brandSub: 'آرشیو PS',
+    navHome: 'نمای کلی',
+    navGames: 'آرشیو بازی‌ها',
     navFavorites: 'مجموعه من',
     switchLang: 'English',
     heroEyebrow: 'آرشیو تخصصی PS5 و PS4',
