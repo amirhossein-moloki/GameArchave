@@ -212,8 +212,8 @@ export function GameArchiveCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.24) }}
-      className={`group relative overflow-hidden rounded-2xl bg-[#0f0f12] ring-1 ring-white/10 transition-all duration-300 hover:-tranzinc-y-1 hover:ring-white/35 hover:shadow-[0_18px_46px_rgba(255,255,255,0.08)] ${
-        isFeatured ? 'aspect-[4/3] sm:aspect-[16/11]' : 'aspect-[3/4]'
+      className={`group relative h-full overflow-hidden rounded-2xl bg-[#0f0f12] ring-1 ring-white/10 transition-all duration-300 hover:-translate-y-1 hover:ring-white/35 hover:shadow-[0_18px_46px_rgba(255,255,255,0.08)] ${
+        isFeatured ? 'aspect-[4/3] sm:aspect-auto sm:min-h-[360px]' : 'aspect-[3/4]'
       }`}
     >
       <Link to={`/games/${game.slug}`} className="relative block h-full w-full">

@@ -56,7 +56,7 @@ export function HomePage({ lang }: HomePageProps) {
           <button
             type="button"
             onClick={() => void loadData()}
-            className="mt-4 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-white px-4 py-2 text-sm font-semibold text-white hover:bg-white cursor-pointer"
+            className="mt-4 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-white cursor-pointer"
           >
             {t.retry}
           </button>
@@ -93,9 +93,9 @@ export function HomePage({ lang }: HomePageProps) {
                   <div className="aspect-[3/4] animate-pulse rounded-2xl bg-zinc-900/70" />
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {featured.map((game, i) => (
-                    <div key={game.id} className={i === 0 ? 'sm:col-span-2' : ''}>
+                    <div key={game.id} className={i === 0 ? 'h-full sm:col-span-2' : 'h-full'}>
                       <GameArchiveCard
                         game={game}
                         variant={i === 0 ? 'featured' : 'standard'}

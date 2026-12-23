@@ -33,7 +33,7 @@ export default function App() {
           <Navbar lang={lang} onToggleLang={toggleLang} />
           <main
             id="main-content"
-            className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+            className="mx-auto w-full max-w-7xl flex-1 px-4 pt-24 pb-8 sm:px-6 lg:px-8"
           >
             <Routes>
               <Route path="/" element={<HomePage lang={lang} />} />
