@@ -1,0 +1,11 @@
+/target/
+/uploads/
+*.db
+*.db-shm
+*.db-wal
+.env
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+frontend/tsconfig.tsbuildinfo
+brag-output/composition/.hyperframes/

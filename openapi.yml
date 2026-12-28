@@ -1,0 +1,946 @@
+openapi: 3.0.3
+info:
+  title: PhonePro Multi-Tenant PlayStation Game Catalog & SaaS API
+  version: 0.2.0
+  description: REST API for the multi-tenant PhonePro PlayStation Game Catalog, Store Owner Panel, and Platform Admin Console.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local / behind Nginx reverse proxy
+paths:
+  /api/health:
+    get:
+      summary: Health check verifying PostgreSQL and Redis connectivity
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  postgres: { type: boolean }
+                  redis: { type: boolean }
+        "503":
+          description: Degraded
+  /api/store-requests:
+    post:
+      summary: Submit a new gaming center onboarding request (rate-limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_name, owner_name, phone, email]
+              properties:
+                store_name: { type: string }
+                owner_name: { type: string }
+                phone: { type: string }
+                email: { type: string, format: email }
+                city: { type: string }
+                note: { type: string }
+      responses:
+        "201":
+          description: Created store request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreRequest"
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "429": { $ref: "#/components/responses/ErrorResponse" }
+        "503": { $ref: "#/components/responses/ErrorResponse" }
+  /api/taxonomies:
+    get:
+      summary: List active platforms, categories, age ratings, and game modes
+      responses:
+        "200":
+          description: Active taxonomies
+  /api/plans:
+    get:
+      summary: List active subscription plans
+      responses:
+        "200":
+          description: Active subscription plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SubscriptionPlan" }
+  /api/stores/{store}/info:
+    get:
+      summary: Public store metadata, plan-filtered customization, entitlements, taxonomies, and CSRF token
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+      responses:
+        "200":
+          description: Storefront metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreInfoResponse"
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+        "503": { $ref: "#/components/responses/ErrorResponse" }
+  /api/stores/{store}/companies:
+    get:
+      summary: List active game studios/companies with available game counts for the store
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+      responses:
+        "200":
+          description: Active companies with game counts
+  /api/stores/{store}/companies/{slug}:
+    get:
+      summary: Get studio/company detail and its available games in the store
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: lang
+          in: query
+          schema: { type: string, enum: [fa, en], default: fa }
+      responses:
+        "200":
+          description: Company detail and store games
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+  /api/stores/{store}/games:
+    get:
+      summary: Filter, search, sort, and paginate games enabled by the store (supports `company` CSV slug filter)
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+        - name: lang
+          in: query
+          schema: { type: string, enum: [fa, en], default: fa }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: platform
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: age_rating
+          in: query
+          schema: { type: string }
+        - name: mode
+          in: query
+          schema: { type: string }
+        - name: year
+          in: query
+          schema: { type: integer }
+        - name: featured
+          in: query
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [newest, oldest, recently_added, az, za, most_liked], default: newest }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 12 }
+      responses:
+        "200":
+          description: Paginated store games
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedGamesResponse"
+        "503": { $ref: "#/components/responses/ErrorResponse" }
+  /api/stores/{store}/games/{slug}:
+    get:
+      summary: Published game detail for a store, including store PS4/PS5 availability and related games
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: lang
+          in: query
+          schema: { type: string, enum: [fa, en], default: fa }
+      responses:
+        "200":
+          description: Game detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetailResponse"
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+        "503": { $ref: "#/components/responses/ErrorResponse" }
+  /api/stores/{store}/games/{id}/like:
+    post:
+      summary: Add game to visitor's store-scoped install list
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated like state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LikeState" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+        "429": { $ref: "#/components/responses/ErrorResponse" }
+    delete:
+      summary: Remove game from visitor's store-scoped install list
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated like state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LikeState" }
+  /api/stores/{store}/favorites:
+    get:
+      summary: List visitor's selected games for a store
+      parameters:
+        - $ref: "#/components/parameters/StoreSlug"
+        - name: lang
+          in: query
+          schema: { type: string, enum: [fa, en], default: fa }
+      responses:
+        "200":
+          description: Store-scoped favorites
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/GameSummary" }
+  /api/admin/login:
+    post:
+      summary: Authenticate Platform Admin (username) or Store Owner (email)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Authenticated session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSessionResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "429": { $ref: "#/components/responses/ErrorResponse" }
+  /api/admin/logout:
+    post:
+      summary: Invalidate current session
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200": { description: Logged out }
+  /api/admin/me:
+    get:
+      summary: Current authenticated user profile, role, store_id, and csrf_token
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSessionResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+  /api/admin/change-password:
+    post:
+      summary: Change own password and invalidate other sessions
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string }
+                new_password: { type: string }
+      responses:
+        "200": { description: Password changed }
+  /api/auth/forgot-password:
+    post:
+      summary: Request 6-digit HMAC-OTP reset code (generic 200 OK)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        "200": { description: Generic confirmation }
+  /api/auth/reset-password:
+    post:
+      summary: Verify 6-digit OTP (max 5 attempts) and reset password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp, new_password]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string }
+                new_password: { type: string }
+      responses:
+        "200": { description: Password reset }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/dashboard:
+    get:
+      summary: Store Owner dashboard (allowed read-only when expired)
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Store dashboard }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/billing:
+    get:
+      summary: Store Owner billing payments and subscription history (allowed read-only when expired)
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Billing history }
+  /api/store/games:
+    get:
+      summary: Master published games joined with store availability and PS4/PS5 flags
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Store games list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/StoreGameItem" }
+  /api/store/games/{game_id}:
+    put:
+      summary: Toggle store game availability and PS4/PS5 flags (blocked when expired)
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: game_id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_available, has_ps4, has_ps5]
+              properties:
+                is_available: { type: boolean }
+                has_ps4: { type: boolean }
+                has_ps5: { type: boolean }
+      responses:
+        "200":
+          description: Updated store game
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreGameItem" }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/customization:
+    get:
+      summary: Get store customization and plan entitlements
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Customization and entitlements }
+    put:
+      summary: Update store customization (plan-gated, blocked when expired)
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200":
+          description: Updated customization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreCustomization" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/customization/banner:
+    post:
+      summary: Upload custom hero banner (allow_custom_banner required)
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200":
+          description: Updated customization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreCustomization" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/design-requests:
+    get:
+      summary: List store's custom design requests
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: Design requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CustomDesignRequest" }
+    post:
+      summary: Submit custom design request (allow_custom_design_request required)
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "201":
+          description: Created design request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomDesignRequest" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
+  /api/admin/dashboard:
+    get:
+      summary: Platform Admin dashboard statistics and games list
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Admin dashboard }
+  /api/admin/games:
+    get:
+      summary: List master games
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: Master games
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedGamesResponse" }
+    post:
+      summary: Create master game
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200": { description: Created game }
+  /api/admin/games/{id}:
+    get:
+      summary: Get master game detail
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/GameId" }]
+      responses:
+        "200":
+          description: Game detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GameDetail" }
+    put:
+      summary: Update master game
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Updated }
+    delete:
+      summary: Permanently delete master game and media (Super Admin only)
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Deleted }
+  /api/admin/games/{id}/status:
+    post:
+      summary: Update master game status
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Status updated }
+  /api/admin/games/{id}/featured:
+    post:
+      summary: Toggle master game featured flag
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Featured toggled }
+  /api/admin/games/{id}/media:
+    post:
+      summary: Upload gallery image/video or link external video
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Media added }
+  /api/admin/games/{id}/media/reorder:
+    patch:
+      summary: Reorder media items for a game
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - $ref: "#/components/parameters/GameId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Reordered }
+  /api/admin/media/{id}:
+    delete:
+      summary: Delete media item
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Deleted }
+  /api/admin/stores:
+    get:
+      summary: List all stores (Platform Admin)
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: List of stores
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Store" }
+    post:
+      summary: Create store, initial subscription, and store_owner account
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "201":
+          description: Created store
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Store" }
+  /api/admin/stores/{id}/renew:
+    post:
+      summary: Concurrency-safe idempotent manual subscription renewal
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id, idempotency_key]
+              properties:
+                plan_id: { type: integer }
+                idempotency_key: { type: string }
+                amount_toman: { type: integer }
+                duration_days: { type: integer }
+                payment_method: { type: string }
+                reference_code: { type: string }
+                note: { type: string }
+      responses:
+        "200":
+          description: Renewed store
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Store" }
+  /api/admin/stores/{id}/status:
+    patch:
+      summary: Update store active/subscription status
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated store
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Store" }
+  /api/admin/stores/{id}/billing:
+    get:
+      summary: View store billing payments and history
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Store billing }
+  /api/admin/plans:
+    get:
+      summary: List all subscription plans
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SubscriptionPlan" }
+    post:
+      summary: Create subscription plan (Super Admin)
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200": { description: Created plan }
+  /api/admin/plans/{id}:
+    put:
+      summary: Update subscription plan (Super Admin)
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Updated plan }
+  /api/admin/store-requests:
+    get:
+      summary: List store registration requests
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: Store requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/StoreRequest" }
+  /api/admin/store-requests/{id}:
+    patch:
+      summary: Review store registration request
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated store request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreRequest" }
+  /api/admin/design-requests:
+    get:
+      summary: List custom design requests
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200":
+          description: Design requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CustomDesignRequest" }
+  /api/admin/design-requests/{id}:
+    patch:
+      summary: Review custom design request
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Updated design request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomDesignRequest" }
+  /api/admin/admins:
+    get:
+      summary: List administrator accounts (Super Admin)
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Admins list }
+    post:
+      summary: Create administrator account (Super Admin)
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200": { description: Created admin }
+  /api/admin/admins/{id}:
+    put:
+      summary: Update administrator account (Super Admin)
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200": { description: Updated admin }
+  /api/admin/activity:
+    get:
+      summary: List recent audit activity logs (Super Admin)
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Activity logs }
+  /api/admin/settings:
+    get:
+      summary: Get website settings
+      security: [{ AdminCookie: [] }]
+      responses:
+        "200": { description: Website settings }
+    put:
+      summary: Update website settings
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      responses:
+        "200": { description: Updated settings }
+
+components:
+  securitySchemes:
+    AdminCookie:
+      type: apiKey
+      in: cookie
+      name: phonepro_admin
+  parameters:
+    StoreSlug:
+      name: store
+      in: path
+      required: true
+      schema: { type: string }
+    GameId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    CsrfHeader:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string }
+  responses:
+    ErrorResponse:
+      description: JSON error response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+  schemas:
+    AdminSessionResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string, nullable: true }
+        role: { type: string, enum: [super_admin, admin, store_owner] }
+        store_id: { type: integer, nullable: true }
+        is_super_admin: { type: boolean }
+        csrf_token: { type: string }
+    SubscriptionPlan:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name_fa: { type: string }
+        name_en: { type: string }
+        duration_days: { type: integer }
+        price_toman: { type: integer }
+        is_active: { type: boolean }
+        customization_tier: { type: string, enum: [basic, pro, enterprise] }
+        allow_theme_colors: { type: boolean }
+        allow_custom_banner: { type: boolean }
+        allow_section_layout: { type: boolean }
+        allow_custom_design_request: { type: boolean }
+        created_at: { type: string }
+    PlanEntitlements:
+      type: object
+      properties:
+        customization_tier: { type: string }
+        allow_theme_colors: { type: boolean }
+        allow_custom_banner: { type: boolean }
+        allow_section_layout: { type: boolean }
+        allow_custom_design_request: { type: boolean }
+    Store:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name_fa: { type: string }
+        name_en: { type: string }
+        logo_path: { type: string, nullable: true }
+        is_active: { type: boolean }
+        current_plan_id: { type: integer, nullable: true }
+        subscription_status: { type: string, enum: [active, expired, suspended] }
+        subscription_starts_at: { type: string, nullable: true }
+        subscription_expires_at: { type: string, nullable: true }
+        is_accessible: { type: boolean }
+        remaining_days: { type: integer }
+        remaining_hours: { type: integer }
+        plan: { $ref: "#/components/schemas/SubscriptionPlan" }
+        created_at: { type: string }
+        updated_at: { type: string }
+    StoreCustomization:
+      type: object
+      properties:
+        store_id: { type: integer }
+        theme_preset: { type: string }
+        primary_color: { type: string }
+        accent_color: { type: string }
+        hero_title_fa: { type: string }
+        hero_title_en: { type: string }
+        hero_subtitle_fa: { type: string }
+        hero_subtitle_en: { type: string }
+        hero_banner_path: { type: string, nullable: true }
+        section_config: { type: array, items: { type: string } }
+        social_links: { type: object }
+        updated_at: { type: string }
+    StoreInfoResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name_fa: { type: string }
+        name_en: { type: string }
+        logo_path: { type: string, nullable: true }
+        customization: { $ref: "#/components/schemas/StoreCustomization" }
+        entitlements: { $ref: "#/components/schemas/PlanEntitlements" }
+        taxonomies: { type: object }
+        csrf_token: { type: string }
+    StoreGameItem:
+      type: object
+      properties:
+        game_id: { type: integer }
+        slug: { type: string }
+        title_fa: { type: string }
+        title_en: { type: string }
+        ps4_cover_path: { type: string, nullable: true }
+        ps5_cover_path: { type: string, nullable: true }
+        release_date: { type: string, nullable: true }
+        is_featured: { type: boolean }
+        master_has_ps4: { type: boolean }
+        master_has_ps5: { type: boolean }
+        is_available: { type: boolean }
+        has_ps4: { type: boolean }
+        has_ps5: { type: boolean }
+        updated_at: { type: string, nullable: true }
+    CustomDesignRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        store_id: { type: integer }
+        store_slug: { type: string, nullable: true }
+        store_name_fa: { type: string, nullable: true }
+        title: { type: string }
+        description: { type: string }
+        reference_url: { type: string, nullable: true }
+        requested_sections: { type: array, items: { type: string } }
+        status: { type: string, enum: [pending, in_review, approved, rejected, completed] }
+        admin_note: { type: string }
+        created_at: { type: string }
+        updated_at: { type: string }
+    StoreRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        store_name: { type: string }
+        owner_name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        city: { type: string }
+        note: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        created_at: { type: string }
+        updated_at: { type: string }
+    LikeState:
+      type: object
+      properties:
+        game_id: { type: integer }
+        store_id: { type: integer }
+        liked: { type: boolean }
+        like_count: { type: integer }
+    Platform:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        is_active: { type: boolean }
+        display_order: { type: integer }
+    GameSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        description: { type: string }
+        ps4_cover_path: { type: string, nullable: true }
+        ps5_cover_path: { type: string, nullable: true }
+        age_rating_label: { type: string, nullable: true }
+        age_rating_code: { type: string, nullable: true }
+        release_date: { type: string, nullable: true }
+        status: { type: string, enum: [draft, published, archived] }
+        is_featured: { type: boolean }
+        like_count: { type: integer }
+        is_liked: { type: boolean }
+        has_ps4: { type: boolean, nullable: true }
+        has_ps5: { type: boolean, nullable: true }
+        platforms:
+          type: array
+          items: { $ref: "#/components/schemas/Platform" }
+    PaginatedGamesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/GameSummary" }
+        total_count: { type: integer }
+        page: { type: integer }
+        per_page: { type: integer }
+        total_pages: { type: integer }
+    GameDetail:
+      type: object
+      properties:
+        summary: { $ref: "#/components/schemas/GameSummary" }
+        title_fa: { type: string }
+        description_fa: { type: string }
+        title_en: { type: string }
+        description_en: { type: string }
+        age_rating_id: { type: integer, nullable: true }
+        categories: { type: array, items: { type: object } }
+        game_modes: { type: array, items: { type: object } }
+        images: { type: array, items: { type: object } }
+        videos: { type: array, items: { type: object } }
+        created_at: { type: string }
+        updated_at: { type: string }
+    GameDetailResponse:
+      type: object
+      properties:
+        detail: { $ref: "#/components/schemas/GameDetail" }
+        related:
+          type: array
+          items: { $ref: "#/components/schemas/GameSummary" }
