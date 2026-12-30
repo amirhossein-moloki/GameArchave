@@ -7,11 +7,11 @@ export function BrandLogo({ subtitle, compact = false }: BrandLogoProps) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <img
-        src="/gamerack-logo.svg"
+        src="/gamerack-logo.jpg"
         alt="GameRack"
         width={compact ? 32 : 36}
         height={compact ? 32 : 36}
-        className={`rounded-md shrink-0 ${compact ? "h-8 w-8" : "h-9 w-9"}`}
+        className={`rounded-md object-cover border border-white/10 shrink-0 ${compact ? "h-8 w-8" : "h-9 w-9"}`}
       />
       <span className="flex flex-col leading-none">
         <span
