@@ -254,6 +254,7 @@ pub fn build_router(state: AppState) -> Router {
             "/api/admin/companies",
             get(api::admin_list_companies).post(api::admin_create_company),
         )
+        .route("/api/admin/companies/:id", put(api::admin_update_company))
         // Stores, Billing & Plans
         .route(
             "/api/admin/stores",

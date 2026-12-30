@@ -892,6 +892,16 @@ pub async fn list_store_games(
                COALESCE(sg.is_available, FALSE) AS is_available,
                COALESCE(sg.has_ps4, FALSE) AS has_ps4,
                COALESCE(sg.has_ps5, FALSE) AS has_ps5,
+               COALESCE(
+                   (
+                       SELECT ARRAY_AGG(ct.name ORDER BY c.display_order ASC, c.id ASC)
+                       FROM game_categories gc
+                       JOIN categories c ON c.id = gc.category_id
+                       JOIN category_translations ct ON ct.category_id = c.id AND ct.language_code = 'fa'
+                       WHERE gc.game_id = g.id
+                   ),
+                   ARRAY[]::TEXT[]
+               ) AS categories,
                sg.updated_at
         FROM games g
         LEFT JOIN game_translations gt_fa ON gt_fa.game_id = g.id AND gt_fa.language_code = 'fa'
@@ -926,6 +936,7 @@ pub async fn list_store_games(
                 is_available: r.get("is_available"),
                 has_ps4: r.get("has_ps4"),
                 has_ps5: r.get("has_ps5"),
+                categories: r.get("categories"),
                 updated_at: updated_at.map(|d| d.to_rfc3339()),
             }
         })

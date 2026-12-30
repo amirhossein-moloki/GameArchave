@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhonePro — کاتالوگ آنلاین اختصاصی برای فروشگاه بازی شما</title>
+  <meta
+    name="description"
+    content="به‌جای ارسال لیست‌های تکراری یا گشتن میان عکس‌ها و پیام‌ها، یک ویترین حرفه‌ای و همیشه به‌روز از بازی‌های PS4 و PS5 در اختیار مشتریان خود بگذارید."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-hover: #1b273d;
+      --bg-elevated: #0f172a;
+      --border-hairline: rgba(226, 232, 240, 0.12);
+      --border-strong: rgba(226, 232, 240, 0.22);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --store-primary: #0070d1;
+      --store-accent: #38bdf8;
+      --status-ps4: #3b82f6;
+      --status-ps5: #e2e8f0;
+      --status-success: #22c55e;
+      --status-warning: #f59e0b;
+      --status-danger: #ef4444;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-pill: 9999px;
+      --container-max: 1180px;
+      --font-fa: "Vazirmatn", Tahoma, system-ui, -apple-system, sans-serif;
+      --font-en: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    /* Live theme overrides for the interactive storefront preview */
+    [data-preview-theme="blue"] {
+      --preview-primary: #0070d1;
+      --preview-accent: #38bdf8;
+    }
+    [data-preview-theme="emerald"] {
+      --preview-primary: #059669;
+      --preview-accent: #34d399;
+    }
+    [data-preview-theme="crimson"] {
+      --preview-primary: #e11d48;
+      --preview-accent: #fb7185;
+    }
+    [data-preview-theme="amber"] {
+      --preview-primary: #d97706;
+      --preview-accent: #fbbf24;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-fa);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      line-height: 1.75;
+      background:
+        radial-gradient(900px 500px at 85% -80px, rgba(0, 112, 209, 0.18), transparent 70%),
+        radial-gradient(700px 420px at 10% 180px, rgba(56, 189, 248, 0.08), transparent 65%),
+        var(--bg-canvas);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--store-accent);
+      outline-offset: 2px;
+    }
+
+    .en {
+      font-family: var(--font-en);
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+
+    .container {
+      width: min(100% - 2rem, var(--container-max));
+      margin-inline: auto;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.82);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 68px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.625rem;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--store-primary), var(--store-accent));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-family: var(--font-en);
+      font-weight: 700;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.72rem 1.4rem;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.2;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--store-primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background-color: #0080ee;
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-sm {
+      padding: 0.5rem 1.05rem;
+      font-size: 0.875rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: clamp(3rem, 6vw, 5.5rem) 0 clamp(3.5rem, 6vw, 5.5rem);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: clamp(2rem, 4vw, 4rem);
+      align-items: center;
+    }
+
+    .hero-title {
+      margin: 0 0 1.25rem;
+      font-size: clamp(1.95rem, 3.6vw, 3.1rem);
+      line-height: 1.28;
+      font-weight: 800;
+      color: var(--text-primary);
+      max-width: 19ch;
+    }
+
+    .hero-subtitle {
+      margin: 0 0 2rem;
+      font-size: clamp(1rem, 1.25vw, 1.12rem);
+      line-height: 1.85;
+      color: var(--text-secondary);
+      max-width: 58ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .hero-note {
+      margin-top: 1.4rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Storefront Preview */
+    .preview-shell {
+      --preview-primary: #0070d1;
+      --preview-accent: #38bdf8;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+    }
+
+    .preview-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      background: rgba(9, 13, 22, 0.75);
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .preview-url {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-pill);
+      padding: 0.2rem 0.75rem;
+      color: var(--text-secondary);
+      font-family: var(--font-en);
+      direction: ltr;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .theme-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .theme-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease;
+    }
+
+    .theme-dot:hover {
+      transform: scale(1.12);
+    }
+
+    .theme-dot[aria-pressed="true"] {
+      border-color: #fff;
+      transform: scale(1.12);
+    }
+
+    .preview-banner {
+      padding: 1.15rem 1.2rem;
+      background:
+        linear-gradient(125deg, color-mix(in srgb, var(--preview-primary) 34%, #0f172a), #0b1220);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .preview-store-name {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .preview-store-meta {
+      margin: 0.15rem 0 0;
+      font-size: 0.8rem;
+      color: rgba(248, 250, 252, 0.76);
+    }
+
+    .install-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: var(--radius-pill);
+      background: var(--preview-primary);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 180ms ease;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.2rem 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .filter-pill {
+      padding: 0.28rem 0.8rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .filter-pill[aria-pressed="true"] {
+      background: var(--preview-primary);
+      border-color: var(--preview-primary);
+      color: #fff;
+    }
+
+    .preview-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+      padding: 0.85rem 1.2rem 1.2rem;
+    }
+
+    .game-card {
+      position: relative;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-card[hidden] {
+      display: none;
+    }
+
+    .game-cover {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      padding: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cover-a {
+      background: linear-gradient(145deg, #1d4ed8 0%, #0f172a 78%);
+    }
+    .cover-b {
+      background: linear-gradient(145deg, #7c3aed 0%, #111827 78%);
+    }
+    .cover-c {
+      background: linear-gradient(145deg, #0f766e 0%, #090d16 78%);
+    }
+    .cover-d {
+      background: linear-gradient(145deg, #b45309 0%, #0f172a 78%);
+    }
+
+    .cover-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .badges {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .badge {
+      padding: 0.12rem 0.45rem;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-en);
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .badge-ps4 {
+      background: rgba(59, 130, 246, 0.24);
+      color: #bfdbfe;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+    }
+
+    .badge-ps5 {
+      background: rgba(248, 250, 252, 0.92);
+      color: #0f172a;
+    }
+
+    .like-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(9, 13, 22, 0.62);
+      color: #e2e8f0;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.85rem;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+    }
+
+    .like-btn[aria-pressed="true"] {
+      background: var(--preview-primary);
+      border-color: var(--preview-accent);
+      color: #fff;
+    }
+
+    .like-btn:active {
+      transform: scale(0.92);
+    }
+
+    .cover-art-label {
+      font-family: var(--font-en);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .game-body {
+      padding: 0.65rem 0.75rem 0.75rem;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .game-meta {
+      margin: 0.2rem 0 0;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    /* Section chrome */
+    .section {
+      padding: clamp(3.5rem, 6vw, 5.5rem) 0;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .section-title {
+      margin: 0 0 1.25rem;
+      font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+      line-height: 1.32;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .prose {
+      color: var(--text-secondary);
+      font-size: 1.03rem;
+      line-height: 1.95;
+      max-width: 66ch;
+    }
+
+    .prose p {
+      margin: 0 0 1.2rem;
+    }
+
+    .prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* About section */
+    .about-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: clamp(2rem, 4vw, 4rem);
+      align-items: start;
+    }
+
+    .contrast-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .contrast-block {
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.35rem;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .contrast-before {
+      background: rgba(17, 24, 39, 0.55);
+    }
+
+    .contrast-after {
+      background: linear-gradient(160deg, rgba(0, 112, 209, 0.16), rgba(17, 24, 39, 0.92));
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .contrast-label {
+      margin: 0 0 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .contrast-after .contrast-label {
+      color: var(--store-accent);
+    }
+
+    .contrast-list {
+      margin: 0;
+      padding-inline-start: 1.2rem;
+      color: var(--text-secondary);
+      font-size: 0.93rem;
+      line-height: 1.85;
+    }
+
+    .contrast-after .contrast-list {
+      color: var(--text-primary);
+    }
+
+    /* Sequential Steps (01 / 02 / 03) */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .step-item {
+      padding-top: 1.25rem;
+      border-top: 2px solid var(--border-strong);
+    }
+
+    .step-num {
+      font-family: var(--font-fa);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--store-accent);
+      margin-bottom: 0.6rem;
+    }
+
+    .step-title {
+      margin: 0 0 0.45rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .step-desc {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.8;
+    }
+
+    /* Capabilities list (hairline rows, no generic card clutter) */
+    .capabilities {
+      margin-top: 2rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .capability-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+      gap: 1rem 2rem;
+      padding: 1.35rem 0;
+      border-bottom: 1px solid var(--border-hairline);
+      align-items: baseline;
+    }
+
+    .capability-row h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .capability-row p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.8;
+      max-width: 60ch;
+    }
+
+    /* Onboarding Form */
+    .cta-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: clamp(2rem, 4vw, 4rem);
+      align-items: start;
+    }
+
+    .form-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.4rem, 3vw, 2rem);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 0.68rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 0.94rem;
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--store-accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 88px;
+    }
+
+    .form-status {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      line-height: 1.7;
+      display: none;
+    }
+
+    .form-status.is-visible {
+      display: block;
+    }
+
+    .form-status.is-success {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #bbf7d0;
+    }
+
+    .form-status.is-error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding: 2rem 0 2.5rem;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .about-grid,
+      .cta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-title {
+        max-width: 24ch;
+      }
+
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .capability-row {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links {
+        display: none;
+      }
+
+      .form-row,
+      .preview-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="PhonePro">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span class="en">PhonePro</span>
+      </a>
+      <nav class="nav-links" aria-label="ناوبری اصلی">
+        <a href="#about">درباره محصول</a>
+        <a href="#how-it-works">مراحل راه‌اندازی</a>
+        <a href="#features">امکانات</a>
+      </nav>
+      <a class="btn btn-primary btn-sm" href="#request">ساخت ویترین</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div>
+          <h1 id="hero-heading" class="hero-title">
+            کاتالوگ آنلاین اختصاصی برای فروشگاه بازی شما، آماده در چند دقیقه
+          </h1>
+          <p class="hero-subtitle">
+            به‌جای ارسال لیست‌های تکراری یا گشتن میان عکس‌ها و پیام‌ها، یک ویترین حرفه‌ای و همیشه به‌روز از بازی‌های <span class="en">PS4</span> و <span class="en">PS5</span> در اختیار مشتریان خود بگذارید. ما آرشیو بازی‌ها را آماده و به‌روز نگه می‌داریم؛ شما فقط بازی‌های موجود خود را انتخاب کنید، ظاهر فروشگاهتان را بچینید و لینک اختصاصی آن را با مشتری به اشتراک بگذارید.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#request">درخواست ساخت فروشگاه</a>
+            <a class="btn btn-secondary" href="#about">آشنایی با محصول</a>
+          </div>
+          <p class="hero-note">
+            پشتیبانی از <span class="en">PS4</span> و <span class="en">PS5</span> · دوزبانه (فارسی و انگلیسی) · بدون نیاز به دانش فنی
+          </p>
+        </div>
+
+        <!-- Interactive live storefront mockup -->
+        <div
+          class="preview-shell"
+          id="storePreview"
+          data-preview-theme="blue"
+          aria-label="پیش‌نمایش تعاملی ویترین فروشگاه"
+        >
+          <div class="preview-topbar">
+            <span class="preview-url">phonepro.ir/aria-game</span>
+            <div class="theme-dots" role="group" aria-label="تغییر رنگ برند فروشگاه">
+              <button
+                type="button"
+                class="theme-dot"
+                style="background:#0070d1"
+                data-theme="blue"
+                aria-label="تم آبی"
+                aria-pressed="true"
+              ></button>
+              <button
+                type="button"
+                class="theme-dot"
+                style="background:#059669"
+                data-theme="emerald"
+                aria-label="تم سبز"
+                aria-pressed="false"
+              ></button>
+              <button
+                type="button"
+                class="theme-dot"
+                style="background:#e11d48"
+                data-theme="crimson"
+                aria-label="تم قرمز"
+                aria-pressed="false"
+              ></button>
+              <button
+                type="button"
+                class="theme-dot"
+                style="background:#d97706"
+                data-theme="amber"
+                aria-label="تم کهربایی"
+                aria-pressed="false"
+              ></button>
+            </div>
+          </div>
+
+          <div class="preview-banner">
+            <div>
+              <p class="preview-store-name">گیم‌سنتر آریا</p>
+              <p class="preview-store-meta">ویترین اختصاصی · به‌روزشده از آرشیو <span class="en">PhonePro</span></p>
+            </div>
+            <div class="install-counter" aria-live="polite">
+              <span>لیست نصب:</span>
+              <span id="installCount">۲ بازی</span>
+            </div>
+          </div>
+
+          <div class="preview-toolbar">
+            <div class="filter-group" role="group" aria-label="فیلتر کنسول">
+              <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">همه</button>
+              <button type="button" class="filter-pill" data-filter="ps4" aria-pressed="false"><span class="en">PS4</span></button>
+              <button type="button" class="filter-pill" data-filter="ps5" aria-pressed="false"><span class="en">PS5</span></button>
+            </div>
+            <span class="preview-hint">رنگ یا فیلتر را امتحان کنید</span>
+          </div>
+
+          <div class="preview-grid">
+            <article class="game-card" data-platforms="ps4 ps5">
+              <div class="game-cover cover-a">
+                <div class="cover-top">
+                  <div class="badges">
+                    <span class="badge badge-ps4">PS4</span>
+                    <span class="badge badge-ps5">PS5</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="like-btn"
+                    aria-label="افزودن به لیست نصب"
+                    aria-pressed="true"
+                  >♥</button>
+                </div>
+                <span class="cover-art-label">Action Adventure</span>
+              </div>
+              <div class="game-body">
+                <h2 class="game-title">نبرد افسانه‌ها</h2>
+                <p class="game-meta">
+                  <span>۲۰۲۴</span>
+                  <span class="en">PEGI 18</span>
+                </p>
+              </div>
+            </article>
+
+            <article class="game-card" data-platforms="ps5">
+              <div class="game-cover cover-b">
+                <div class="cover-top">
+                  <div class="badges">
+                    <span class="badge badge-ps5">PS5</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="like-btn"
+                    aria-label="افزودن به لیست نصب"
+                    aria-pressed="false"
+                  >♥</button>
+                </div>
+                <span class="cover-art-label">Sci-Fi RPG</span>
+              </div>
+              <div class="game-body">
+                <h2 class="game-title">افق کیهانی</h2>
+                <p class="game-meta">
+                  <span>۲۰۲۵</span>
+                  <span class="en">PEGI 16</span>
+                </p>
+              </div>
+            </article>
+
+            <article class="game-card" data-platforms="ps4 ps5">
+              <div class="game-cover cover-c">
+                <div class="cover-top">
+                  <div class="badges">
+                    <span class="badge badge-ps4">PS4</span>
+                    <span class="badge badge-ps5">PS5</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="like-btn"
+                    aria-label="افزودن به لیست نصب"
+                    aria-pressed="true"
+                  >♥</button>
+                </div>
+                <span class="cover-art-label">Sports</span>
+              </div>
+              <div class="game-body">
+                <h2 class="game-title">فوتبال قهرمانان</h2>
+                <p class="game-meta">
+                  <span>۲۰۲۵</span>
+                  <span class="en">PEGI 3</span>
+                </p>
+              </div>
+            </article>
+
+            <article class="game-card" data-platforms="ps4">
+              <div class="game-cover cover-d">
+                <div class="cover-top">
+                  <div class="badges">
+                    <span class="badge badge-ps4">PS4</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="like-btn"
+                    aria-label="افزودن به لیست نصب"
+                    aria-pressed="false"
+                  >♥</button>
+                </div>
+                <span class="cover-art-label">Racing</span>
+              </div>
+              <div class="game-body">
+                <h2 class="game-title">سرعت شبانه</h2>
+                <p class="game-meta">
+                  <span>۲۰۲۳</span>
+                  <span class="en">PEGI 7</span>
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Product Section -->
+    <section id="about" class="section" aria-labelledby="about-heading">
+      <div class="container about-grid">
+        <div>
+          <h2 id="about-heading" class="section-title">
+            یک آرشیو همیشه به‌روز، هزاران ویترین منحصربه‌فرد
+          </h2>
+          <div class="prose">
+            <p>
+              مدیریت لیست بازی‌های پلی‌استیشن برای هر فروشگاه یا گیم‌نتی زمان‌بر است: پیدا کردن کاورها، نوشتن توضیحات، آپلود تریلرها و به‌روزرسانی مدام عناوین جدید. <span class="en">PhonePro</span> این کار را یک‌بار برای همیشه انجام می‌دهد.
+            </p>
+            <p>
+              با داشتن یک اکانت، فروشگاه شما صاحب یک صفحه اختصاصی دوزبانه می‌شود که مشتریان در آن می‌توانند به‌راحتی میان بازی‌ها جستجو کنند، بر اساس کنسول (<span class="en">PS4 / PS5</span>)، ژانر، رده سنی یا استودیو فیلتر بزنند، ویدیوها را ببینند و لیست بازی‌های دلخواهشان را برای نصب آماده کنند. از رنگ و بنر اختصاصی تا چیدمان بخش‌ها، همه چیز با برند فروشگاه شما هماهنگ می‌شود — بدون اینکه نیاز به دانش فنی یا استخدام طراح داشته باشید.
+            </p>
+          </div>
+        </div>
+
+        <div class="contrast-panel" aria-label="مقایسه روش سنتی با PhonePro">
+          <div class="contrast-block contrast-before">
+            <p class="contrast-label">پیش از <span class="en">PhonePro</span></p>
+            <ul class="contrast-list">
+              <li>ارسال تکراری عکس‌ها و لیست‌های متنی در چت</li>
+              <li>صرف زمان برای پیدا کردن کاور، توضیحات و تریلر</li>
+              <li>سردرگمی مشتری در پیدا کردن بازی‌های موجود برای کنسولش</li>
+            </ul>
+          </div>
+          <div class="contrast-block contrast-after">
+            <p class="contrast-label">با ویترین اختصاصی <span class="en">PhonePro</span></p>
+            <ul class="contrast-list">
+              <li>آرشیو آماده و همیشه به‌روز برای کل فروشگاه‌ها</li>
+              <li>صفحه دوزبانه با فیلتر کنسول، ژانر، رده سنی و استودیو</li>
+              <li>لیست انتخاب بازی برای نصب و لینک اختصاصی با برند شما</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sequential 3-step workflow -->
+    <section id="how-it-works" class="section" aria-labelledby="steps-heading">
+      <div class="container">
+        <h2 id="steps-heading" class="section-title">شروع کار در سه قدم ساده</h2>
+        <div class="steps-grid">
+          <div class="step-item">
+            <div class="step-num">۰۱</div>
+            <h3 class="step-title">بازی‌های موجود را انتخاب کنید</h3>
+            <p class="step-desc">
+              از آرشیو آماده <span class="en">PhonePro</span>، تنها بازی‌هایی را که در فروشگاه یا گیم‌نت خود ارائه می‌دهید با تعیین نسخه <span class="en">PS4</span> یا <span class="en">PS5</span> فعال کنید.
+            </p>
+          </div>
+          <div class="step-item">
+            <div class="step-num">۰۲</div>
+            <h3 class="step-title">ظاهر فروشگاهتان را بچینید</h3>
+            <p class="step-desc">
+              رنگ اصلی، بنر اختصاصی و ترتیب بخش‌ها را طوری تنظیم کنید که کاملاً با هویت برند فروشگاه شما هماهنگ باشد.
+            </p>
+          </div>
+          <div class="step-item">
+            <div class="step-num">۰۳</div>
+            <h3 class="step-title">لینک اختصاصی را با مشتری به اشتراک بگذارید</h3>
+            <p class="step-desc">
+              لینک ویترین را در پیام‌رسان‌ها، بیوی اینستاگرام یا <span class="en">QR</span> داخل مغازه بگذارید تا مشتری خودش لیست نصب را آماده کند.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capabilities -->
+    <section id="features" class="section" aria-labelledby="features-heading">
+      <div class="container">
+        <h2 id="features-heading" class="section-title">آنچه مشتریان شما در ویترین می‌بینند</h2>
+        <div class="capabilities">
+          <div class="capability-row">
+            <h3>جستجو و فیلتر دقیق</h3>
+            <p>
+              فیلتر سریع بر اساس کنسول (<span class="en">PS4 / PS5</span>)، ژانر، رده سنی و استودیو تا مشتری بدون گشتن در پیام‌ها بازی موردنظرش را پیدا کند.
+            </p>
+          </div>
+          <div class="capability-row">
+            <h3>صفحه دوزبانه با کاور و تریلر</h3>
+            <p>
+              نمایش فارسی و انگلیسی عناوین همراه با کاورهای استاندارد، توضیحات، تصاویر و ویدیوهای آماده بدون نیاز به آپلود تکراری از سمت شما.
+            </p>
+          </div>
+          <div class="capability-row">
+            <h3>آماده‌سازی لیست بازی برای نصب</h3>
+            <p>
+              مشتریان می‌توانند بازی‌های دلخواهشان را نشانه‌گذاری کنند و لیست نهایی را به‌صورت مرتب برای نصب روی کنسول آماده داشته باشند.
+            </p>
+          </div>
+          <div class="capability-row">
+            <h3>هماهنگی کامل با برند فروشگاه</h3>
+            <p>
+              تنظیم رنگ، بنر اختصاصی و چیدمان بخش‌ها از پنل فروشگاه، بدون نیاز به طراحی یا دانش برنامه‌نویسی.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Store Onboarding Request -->
+    <section id="request" class="section" aria-labelledby="request-heading">
+      <div class="container cta-grid">
+        <div>
+          <h2 id="request-heading" class="section-title">فروشگاه خود را راه‌اندازی کنید</h2>
+          <p class="prose">
+            اطلاعات فروشگاهتان را ثبت کنید تا اکانت و لینک اختصاصی ویترین <span class="en">PhonePro</span> برای شما فعال شود.
+          </p>
+        </div>
+
+        <form class="form-panel" id="storeRequestForm" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="store_name">نام فروشگاه یا گیم‌نت</label>
+              <input id="store_name" name="store_name" type="text" required placeholder="مثلاً گیم‌سنتر آریا" />
+            </div>
+            <div class="field">
+              <label for="owner_name">نام مدیر فروشگاه</label>
+              <input id="owner_name" name="owner_name" type="text" required placeholder="نام و نام خانوادگی" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="phone">شماره تماس</label>
+              <input id="phone" name="phone" type="tel" required placeholder="09120000000" dir="ltr" />
+            </div>
+            <div class="field">
+              <label for="email">ایمیل</label>
+              <input id="email" name="email" type="email" required placeholder="you@example.com" dir="ltr" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="city">شهر (اختیاری)</label>
+            <input id="city" name="city" type="text" placeholder="مثلاً تهران" />
+          </div>
+
+          <div class="field">
+            <label for="note">توضیحات بیشتر (اختیاری)</label>
+            <textarea id="note" name="note" placeholder="اگر سوال یا نیاز خاصی برای ویترین فروشگاهتان دارید بنویسید."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="submitBtn">ثبت درخواست فروشگاه</button>
+          <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="en" style="font-weight:700; color:var(--text-primary);">PhonePro</span>
+      <span>کاتالوگ آنلاین اختصاصی برای فروشگاه‌های بازی و گیم‌نت‌ها</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const faDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+      const toFaNum = (n) => String(n).replace(/\d/g, (d) => faDigits[Number(d)]);
+
+      // Theme switcher inside interactive preview
+      const preview = document.getElementById("storePreview");
+      const themeDots = preview.querySelectorAll(".theme-dot");
+      themeDots.forEach((dot) => {
+        dot.addEventListener("click", () => {
+          const theme = dot.getAttribute("data-theme");
+          preview.setAttribute("data-preview-theme", theme);
+          themeDots.forEach((d) => d.setAttribute("aria-pressed", String(d === dot)));
+        });
+      });
+
+      // Console filter inside interactive preview
+      const filterPills = preview.querySelectorAll(".filter-pill");
+      const gameCards = preview.querySelectorAll(".game-card");
+      filterPills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const filter = pill.getAttribute("data-filter");
+          filterPills.forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
+          gameCards.forEach((card) => {
+            const platforms = card.getAttribute("data-platforms") || "";
+            card.hidden = filter !== "all" && !platforms.split(" ").includes(filter);
+          });
+        });
+      });
+
+      // Install list counter inside interactive preview
+      const likeBtns = preview.querySelectorAll(".like-btn");
+      const installCount = document.getElementById("installCount");
+      const updateInstallCount = () => {
+        const count = preview.querySelectorAll('.like-btn[aria-pressed="true"]').length;
+        installCount.textContent = `${toFaNum(count)} بازی`;
+      };
+      likeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const active = btn.getAttribute("aria-pressed") === "true";
+          btn.setAttribute("aria-pressed", String(!active));
+          updateInstallCount();
+        });
+      });
+
+      // Store onboarding request form -> POST /api/store-requests
+      const form = document.getElementById("storeRequestForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const statusBox = document.getElementById("formStatus");
+
+      const showStatus = (message, isSuccess) => {
+        statusBox.textContent = message;
+        statusBox.className = `form-status is-visible ${isSuccess ? "is-success" : "is-error"}`;
+      };
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!form.checkValidity()) {
+          showStatus("لطفاً نام فروشگاه، نام مدیر، شماره تماس و ایمیل معتبر را وارد کنید.", false);
+          return;
+        }
+
+        const data = Object.fromEntries(new FormData(form).entries());
+        const payload = {
+          store_name: data.store_name.trim(),
+          owner_name: data.owner_name.trim(),
+          phone: data.phone.trim(),
+          email: data.email.trim(),
+        };
+        if (data.city && data.city.trim()) payload.city = data.city.trim();
+        if (data.note && data.note.trim()) payload.note = data.note.trim();
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "در حال ثبت...";
+
+        try {
+          const response = await fetch("/api/store-requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          form.reset();
+          showStatus("درخواست فروشگاه شما با موفقیت ثبت شد. پس از بررسی با شما تماس می‌گیریم.", true);
+        } catch (_err) {
+          showStatus(
+            "درخواست شما هنوز به سرور ارسال نشد. هنگام اجرا در کنار بک‌اند، این فرم مستقیماً به مسیر /api/store-requests متصل می‌شود.",
+            false
+          );
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "ثبت درخواست فروشگاه";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -827,6 +827,70 @@ pub async fn create_company(
     Ok(id)
 }
 
+#[allow(clippy::too_many_arguments)]
+pub async fn update_company(
+    pool: &PgPool,
+    actor: &AuthAdmin,
+    id: i64,
+    slug: &str,
+    name_fa: &str,
+    name_en: &str,
+    description_fa: &str,
+    description_en: &str,
+    is_active: bool,
+    display_order: i32,
+) -> AppResult<()> {
+    actor.require_platform_admin()?;
+    let slug = validate_slug(slug)?;
+    if name_fa.trim().is_empty() || name_en.trim().is_empty() {
+        return Err(AppError::Validation(
+            "Both Persian and English company names are required".to_string(),
+        ));
+    }
+
+    let result = sqlx::query(
+        r#"
+        UPDATE companies
+        SET slug = $1, name_fa = $2, name_en = $3,
+            description_fa = $4, description_en = $5,
+            is_active = $6, display_order = $7, updated_at = NOW()
+        WHERE id = $8
+        "#,
+    )
+    .bind(&slug)
+    .bind(name_fa.trim())
+    .bind(name_en.trim())
+    .bind(description_fa.trim())
+    .bind(description_en.trim())
+    .bind(is_active)
+    .bind(display_order)
+    .bind(id)
+    .execute(pool)
+    .await
+    .map_err(|e| match e {
+        sqlx::Error::Database(de) if de.is_unique_violation() => {
+            AppError::Conflict("Company slug already exists".to_string())
+        }
+        other => AppError::Database(other),
+    })?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+
+    activity::log_action(
+        pool,
+        Some(actor.admin_id),
+        "update_company",
+        "company",
+        &id.to_string(),
+        "success",
+        &format!("Updated company {slug}"),
+    )
+    .await;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::slugify_from_title;

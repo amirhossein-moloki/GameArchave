@@ -383,6 +383,8 @@ pub struct StoreGameItem {
     pub is_available: bool,
     pub has_ps4: bool,
     pub has_ps5: bool,
+    #[serde(default)]
+    pub categories: Vec<String>,
     pub updated_at: Option<String>,
 }
 

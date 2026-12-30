@@ -905,6 +905,8 @@ pub struct AdminCompanyPayload {
     pub description_en: String,
     #[serde(default)]
     pub display_order: i32,
+    #[serde(default = "default_true")]
+    pub is_active: bool,
 }
 
 pub async fn admin_create_company(
@@ -927,6 +929,31 @@ pub async fn admin_create_company(
     )
     .await?;
     Ok(Json(serde_json::json!({ "id": id })))
+}
+
+pub async fn admin_update_company(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<AdminCompanyPayload>,
+) -> AppResult<Json<Value>> {
+    let admin = require_platform_admin(&state, &jar).await?;
+    verify_admin_csrf_header(&admin, &headers)?;
+    taxonomy::update_company(
+        &state.pool,
+        &admin,
+        id,
+        &payload.slug,
+        &payload.name_fa,
+        &payload.name_en,
+        &payload.description_fa,
+        &payload.description_en,
+        payload.is_active,
+        payload.display_order,
+    )
+    .await?;
+    Ok(Json(serde_json::json!({ "ok": true })))
 }
 
 pub async fn admin_create_game(

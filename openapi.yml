@@ -510,6 +510,60 @@ paths:
         - $ref: "#/components/parameters/CsrfHeader"
       responses:
         "200": { description: Deleted }
+  /api/admin/companies:
+    get:
+      summary: List all companies/studios (Platform Admin)
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { description: List of companies }
+    post:
+      summary: Create a company/studio (Platform Admin + CSRF)
+      security: [{ adminCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, name_fa, name_en]
+              properties:
+                slug: { type: string }
+                name_fa: { type: string }
+                name_en: { type: string }
+                description_fa: { type: string }
+                description_en: { type: string }
+                display_order: { type: integer }
+                is_active: { type: boolean }
+      responses:
+        "200": { description: Created company id }
+  /api/admin/companies/{id}:
+    put:
+      summary: Update a company/studio (Platform Admin + CSRF)
+      security: [{ adminCookie: [], csrfHeader: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug, name_fa, name_en]
+              properties:
+                slug: { type: string }
+                name_fa: { type: string }
+                name_en: { type: string }
+                description_fa: { type: string }
+                description_en: { type: string }
+                display_order: { type: integer }
+                is_active: { type: boolean }
+      responses:
+        "200": { description: Updated }
+        "404": { description: Not found }
+        "409": { description: Company slug already exists }
   /api/admin/stores:
     get:
       summary: List all stores (Platform Admin)
@@ -847,6 +901,9 @@ components:
         is_available: { type: boolean }
         has_ps4: { type: boolean }
         has_ps5: { type: boolean }
+        categories:
+          type: array
+          items: { type: string }
         updated_at: { type: string, nullable: true }
     CustomDesignRequest:
       type: object
