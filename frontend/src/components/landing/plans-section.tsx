@@ -41,7 +41,7 @@ export function PlansSection({ initialPlans }: PlansSectionProps) {
           "مدیریت موجودی و لیست علاقه‌مندی مشتری",
           plan.allow_theme_colors
             ? "شخصی‌سازی کامل رنگ‌بندی برند فروشگاه"
-            : "قالب استاندارد تیره گیم‌لند",
+            : "قالب استاندارد تیره گیم‌رک",
           plan.allow_custom_banner
             ? "بارگذاری بنر اختصاصی صفحه اصلی"
             : "آدرس اختصاصی برای هر فروشگاه",

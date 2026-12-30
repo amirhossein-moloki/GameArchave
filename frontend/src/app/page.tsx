@@ -178,7 +178,7 @@ export default async function LandingPage() {
                   <span className="h-2.5 w-2.5 rounded-full bg-surface-highest" />
                 </div>
                 <span dir="ltr" className="text-[11px] text-on-surface-variant font-mono">
-                  gameland.ir/gamezone-tehran
+                  gamerack.ir/gamezone-tehran
                 </span>
                 <span className="rounded bg-primary-container/80 px-2 py-0.5 text-[10px] font-bold text-white">
                   پیش‌نمایش زنده
@@ -260,7 +260,7 @@ export default async function LandingPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-on-surface">
-              چرا فروشگاه‌های بازی و گیم‌نت‌ها ویترین آماده گیم‌لند را انتخاب می‌کنند؟
+              چرا فروشگاه‌های بازی و گیم‌نت‌ها ویترین آماده گیم‌رک را انتخاب می‌کنند؟
             </h2>
             <p className="mt-2 text-sm text-on-surface-variant">
               به‌جای ارسال لیست متنی در تلگرام، یک ویترین حرفه‌ای شبیه فروشگاه‌های جهانی در اختیار مشتری بگذارید.
@@ -323,7 +323,7 @@ export default async function LandingPage() {
               درخواست راه‌اندازی فروشگاه جدید
             </h2>
             <p className="mt-3 text-sm text-on-surface-variant leading-relaxed">
-              مشخصات فروشگاه یا گیم‌نت خود را وارد کنید. تیم گیم‌لند ویترین اختصاصی شما را آماده کرده و لینک دسترسی پنل مدیریت را ارسال می‌کند.
+              مشخصات فروشگاه یا گیم‌نت خود را وارد کنید. تیم گیم‌رک ویترین اختصاصی شما را آماده کرده و لینک دسترسی پنل مدیریت را ارسال می‌کند.
             </p>
 
             <ul className="mt-6 flex flex-col gap-3 text-xs sm:text-sm text-on-surface-variant">

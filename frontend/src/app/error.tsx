@@ -34,7 +34,7 @@ export default function GlobalErrorPage({
           </h1>
 
           <p className="mt-2.5 text-sm text-on-surface-variant leading-relaxed">
-            در پردازش درخواست شما مشکلی پیش آمده است. تیم فنی گیم‌لند در حال بررسی است؛ لطفاً چند لحظه دیگر دوباره تلاش کنید.
+            در پردازش درخواست شما مشکلی پیش آمده است. تیم فنی گیم‌رک در حال بررسی است؛ لطفاً چند لحظه دیگر دوباره تلاش کنید.
           </p>
 
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">

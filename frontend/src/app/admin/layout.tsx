@@ -55,7 +55,7 @@ const NAV_ITEMS: NavItem[] = [
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <PanelShell
-      title="مدیریت پلتفرم گیم‌لند"
+      title="مدیریت پلتفرم گیم‌رک"
       subtitle="پنل مدیر پلتفرم"
       allowedRoles={["super_admin", "admin"]}
       navItems={NAV_ITEMS}

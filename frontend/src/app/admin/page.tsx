@@ -51,7 +51,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl text-on-surface">
-            کنترل مرکزی پلتفرم گیم‌لند
+            کنترل مرکزی پلتفرم گیم‌رک
           </h1>
           <p className="mt-1.5 text-sm text-on-surface-variant">
             وضعیت لحظه‌ای آرشیو مرجع بازی‌ها، محبوب‌ترین عناوین و میانبرهای مدیریتی.

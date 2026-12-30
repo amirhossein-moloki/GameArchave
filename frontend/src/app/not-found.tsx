@@ -28,7 +28,7 @@ export default function NotFoundPage() {
           </h1>
 
           <p className="mt-2.5 text-sm text-on-surface-variant leading-relaxed">
-            آدرسی که وارد کرده‌اید اشتباه است یا این صفحه جابه‌جا شده است. می‌توانید به صفحه اصلی گیم‌لند برگردید.
+            آدرسی که وارد کرده‌اید اشتباه است یا این صفحه جابه‌جا شده است. می‌توانید به صفحه اصلی گیم‌رک برگردید.
           </p>
 
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">

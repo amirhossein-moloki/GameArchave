@@ -51,7 +51,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
       </main>
 
       <footer className="py-5 border-t border-outline-variant/60 text-center text-xs text-outline">
-        © گیم‌لند — پلتفرم ویترین بازی‌های PS4 و PS5
+        © گیم‌رک — پلتفرم ویترین بازی‌های PS4 و PS5
       </footer>
     </div>
   );

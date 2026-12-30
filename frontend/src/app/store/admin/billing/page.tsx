@@ -43,7 +43,7 @@ export default function StoreAdminBillingPage() {
               {formatToman(dash.store.plan?.price_toman ?? 0)}
             </p>
             <p className="mt-1 text-xs text-on-surface-variant">
-              برای تمدید یا تغییر پلن اشتراک با پشتیبانی گیم‌لند هماهنگ کنید.
+              برای تمدید یا تغییر پلن اشتراک با پشتیبانی گیم‌رک هماهنگ کنید.
             </p>
           </div>
           <span className="shrink-0 rounded bg-surface-container border border-outline-variant px-4 py-2 text-xs font-bold text-accent">

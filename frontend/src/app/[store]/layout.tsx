@@ -79,7 +79,7 @@ export default async function StoreLayout({
               href="/"
               className="inline-block mt-2.5 text-accent font-semibold hover:underline"
             >
-              قدرت‌گرفته از گیم‌لند
+              قدرت‌گرفته از گیم‌رک
             </Link>
           </div>
         </div>

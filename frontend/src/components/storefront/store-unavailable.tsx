@@ -21,7 +21,7 @@ export function StoreUnavailable({ status, storeSlug }: StoreUnavailableProps) {
           href="/"
           className="text-xs font-semibold text-accent hover:underline"
         >
-          درباره پلتفرم گیم‌لند
+          درباره پلتفرم گیم‌رک
         </Link>
       </header>
 
@@ -45,7 +45,7 @@ export function StoreUnavailable({ status, storeSlug }: StoreUnavailableProps) {
 
           <p className="mt-3 text-sm text-on-surface-variant leading-relaxed">
             {isNotFound
-              ? "آدرس واردشده متعلق به هیچ فروشگاه فعالی در گیم‌لند نیست. لطفاً نشانی فروشگاه را بررسی کنید."
+              ? "آدرس واردشده متعلق به هیچ فروشگاه فعالی در گیم‌رک نیست. لطفاً نشانی فروشگاه را بررسی کنید."
               : "اشتراک ویترین آنلاین این فروشگاه در حال حاضر به پایان رسیده یا صفحه آن به‌صورت موقت توسط مدیریت غیرفعال شده است."}
           </p>
 
@@ -93,7 +93,7 @@ export function StoreUnavailable({ status, storeSlug }: StoreUnavailableProps) {
             </Link>
             <Link href="/" className="w-full sm:w-auto">
               <Button variant="secondary" size="lg" className="w-full">
-                بازگشت به صفحه اصلی گیم‌لند
+                بازگشت به صفحه اصلی گیم‌رک
               </Button>
             </Link>
           </div>
@@ -101,7 +101,7 @@ export function StoreUnavailable({ status, storeSlug }: StoreUnavailableProps) {
       </main>
 
       <footer className="py-5 border-t border-outline-variant/60 text-center text-xs text-outline">
-        گیم‌لند — پلتفرم ویترین دیجیتال فروشگاه‌های بازی
+        گیم‌رک — پلتفرم ویترین دیجیتال فروشگاه‌های بازی
       </footer>
     </div>
   );

@@ -80,7 +80,7 @@ export default function AdminGamesPage() {
             مدیریت آرشیو مرجع بازی‌ها
           </h1>
           <p className="mt-1.5 text-sm text-on-surface-variant">
-            {formatNumber(data?.total_count ?? 0)} عنوان در آرشیو مرکزی گیم‌لند
+            {formatNumber(data?.total_count ?? 0)} عنوان در آرشیو مرکزی گیم‌رک
           </p>
         </div>
 

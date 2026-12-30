@@ -61,7 +61,7 @@ export function StoreRequestForm() {
           درخواست شما با موفقیت ثبت شد
         </h3>
         <p className="mt-2 text-sm text-on-surface-variant max-w-md mx-auto leading-relaxed">
-          تیم گیم‌لند درخواست راه‌اندازی فروشگاه شما را بررسی کرده و در کوتاه‌ترین زمان با شما تماس می‌گیرد.
+          تیم گیم‌رک درخواست راه‌اندازی فروشگاه شما را بررسی کرده و در کوتاه‌ترین زمان با شما تماس می‌گیرد.
         </p>
         <Button
           variant="secondary"
