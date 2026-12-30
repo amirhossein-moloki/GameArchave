@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { formatNumber, mediaUrl } from "@/lib/format";
 import type {
+  GameDetailResponse,
   LikeState,
   PaginatedGamesResponse,
   StoreCompanySummary,
@@ -63,6 +64,18 @@ export function StorefrontCatalog({
   const [heroIdx, setHeroIdx] = useState(0);
   const activeHero = heroPool[heroIdx] ?? heroPool[0] ?? null;
   const [heroLikedMap, setHeroLikedMap] = useState<Record<number, boolean>>({});
+
+  // Fetch active hero game's detail to use its widescreen 16:9 screenshot instead of cropping a vertical cover
+  const { data: heroDetail } = useQuery({
+    queryKey: ["hero-detail", store.slug, activeHero?.slug],
+    queryFn: () =>
+      apiFetch<GameDetailResponse>(
+        `/api/stores/${store.slug}/games/${activeHero!.slug}`,
+        { csrf: "none" },
+      ),
+    enabled: Boolean(activeHero?.slug),
+    staleTime: 5 * 60_000,
+  });
 
   const heroLiked = activeHero
     ? (heroLikedMap[activeHero.id] ?? activeHero.is_liked)
@@ -111,11 +124,21 @@ export function StorefrontCatalog({
     ? mediaUrl(store.customization.hero_banner_path)
     : null;
 
-  const heroBg =
-    activeHero
-      ? mediaUrl(activeHero.ps5_cover_path ?? activeHero.ps4_cover_path) ??
-        customBanner
-      : customBanner;
+  const heroCoverPath = activeHero
+    ? (activeHero.ps5_cover_path ?? activeHero.ps4_cover_path)
+    : null;
+  const heroCoverUrl = heroCoverPath ? mediaUrl(heroCoverPath) : null;
+
+  // Prefer a real widescreen screenshot from the game's gallery (never treat the portrait cover itself as a backdrop)
+  const heroScreenshotPath =
+    heroDetail?.detail.summary.slug === activeHero?.slug
+      ? (heroDetail?.detail.images.find(
+          (img) => img.file_path && img.file_path !== heroCoverPath,
+        )?.file_path ?? null)
+      : null;
+  const heroBackdropUrl = heroScreenshotPath
+    ? mediaUrl(heroScreenshotPath)
+    : customBanner;
 
   const hasFilters = Boolean(qParam || platformParam || categoryParam);
 
@@ -125,12 +148,19 @@ export function StorefrontCatalog({
       {activeHero ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {/* Right (main banner) */}
-          <div className="lg:col-span-9 relative overflow-hidden rounded-md border border-outline-variant bg-surface-low min-h-[340px] sm:min-h-[420px] flex items-end">
-            {heroBg ? (
+          <div className="lg:col-span-9 relative overflow-hidden rounded-md border border-outline-variant bg-surface-low min-h-[340px] sm:min-h-[420px] flex items-end justify-between">
+            {heroBackdropUrl ? (
               <img
-                src={heroBg}
+                src={heroBackdropUrl}
                 alt={activeHero.title}
-                className="absolute inset-0 w-full h-full object-cover object-center opacity-80 transition-opacity duration-300"
+                className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300"
+              />
+            ) : heroCoverUrl ? (
+              <img
+                src={heroCoverUrl}
+                alt=""
+                aria-hidden
+                className="absolute inset-0 w-full h-full object-cover object-center scale-110 blur-2xl opacity-50 transition-opacity duration-300"
               />
             ) : (
               <div
@@ -140,11 +170,11 @@ export function StorefrontCatalog({
             )}
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-t from-[#0b0b0e] via-[#0b0b0e]/50 to-transparent"
+              className="absolute inset-0 bg-gradient-to-t from-[#0b0b0e] via-[#0b0b0e]/45 to-transparent"
             />
             <div
               aria-hidden
-              className="absolute inset-0 bg-gradient-to-l from-[#0b0b0e]/85 via-[#0b0b0e]/30 to-transparent"
+              className="absolute inset-0 bg-gradient-to-l from-[#0b0b0e]/90 via-[#0b0b0e]/45 to-transparent"
             />
 
             <div className="relative z-10 p-6 sm:p-9 max-w-xl">
@@ -213,6 +243,19 @@ export function StorefrontCatalog({
                 </Link>
               </div>
             </div>
+
+            {/* When only a vertical cover exists (no 16:9 screenshot), showcase the uncropped box art on the opposite side */}
+            {!heroBackdropUrl && heroCoverUrl ? (
+              <div className="relative z-10 hidden sm:flex items-center self-center pl-8 lg:pl-12 py-6 shrink-0">
+                <div className="w-[180px] lg:w-[210px] aspect-[3/4] rounded-md overflow-hidden border border-white/15 bg-surface-lowest shadow-2xl shadow-black/60">
+                  <img
+                    src={heroCoverUrl}
+                    alt={activeHero.title}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {/* Left: Vertical Stack of 3 Featured Games (stacked vertically on mobile matching _24) */}
@@ -236,7 +279,7 @@ export function StorefrontCatalog({
                       <img
                         src={thumb}
                         alt={item.title}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover object-top"
                       />
                     ) : (
                       <span className="w-full h-full flex items-center justify-center text-outline">
@@ -297,12 +340,12 @@ export function StorefrontCatalog({
                   href={`/${store.slug}/games/${game.slug}`}
                   className="group flex items-center gap-3.5 rounded-md bg-surface-low border border-outline-variant p-3 hover:border-accent/60 transition-colors"
                 >
-                  <div className="shrink-0 h-24 w-20 rounded overflow-hidden bg-surface-lowest border border-outline-variant">
+                  <div className="shrink-0 h-24 w-[68px] rounded overflow-hidden bg-surface-lowest border border-outline-variant">
                     {thumb ? (
                       <img
                         src={thumb}
                         alt={game.title}
-                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        className="w-full h-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-outline">

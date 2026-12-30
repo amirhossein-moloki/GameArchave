@@ -209,6 +209,10 @@ pub fn build_router(state: AppState) -> Router {
             post(api::store_owner_upload_banner),
         )
         .route(
+            "/api/store/customization/logo",
+            post(api::store_owner_upload_logo),
+        )
+        .route(
             "/api/store/design-requests",
             get(api::store_owner_list_design_requests).post(api::store_owner_create_design_request),
         )

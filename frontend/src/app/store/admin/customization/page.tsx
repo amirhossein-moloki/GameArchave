@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { apiFetch, translateApiError } from "@/lib/api";
 import { mediaUrl } from "@/lib/format";
-import type { StoreCustomization, StoreCustomizationResponse } from "@/lib/types";
+import type {
+  StoreCustomization,
+  StoreCustomizationResponse,
+  StoreDashboard,
+} from "@/lib/types";
 
 export default function StoreAdminCustomizationPage() {
   const queryClient = useQueryClient();
@@ -26,6 +30,12 @@ export default function StoreAdminCustomizationPage() {
       apiFetch<StoreCustomizationResponse>("/api/store/customization", {
         csrf: "none",
       }),
+  });
+
+  const { data: dashboard } = useQuery({
+    queryKey: ["store-dashboard"],
+    queryFn: () =>
+      apiFetch<StoreDashboard>("/api/store/dashboard", { csrf: "none" }),
   });
 
   useEffect(() => {
@@ -87,12 +97,33 @@ export default function StoreAdminCustomizationPage() {
     onError: (err) => setErrorMsg(translateApiError(err)),
   });
 
+  const logoMutation = useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return apiFetch<{ logo_path: string }>("/api/store/customization/logo", {
+        method: "POST",
+        body: form,
+        csrf: "admin",
+      });
+    },
+    onSuccess: () => {
+      setErrorMsg(null);
+      setSavedNotice("لوگوی فروشگاه با موفقیت بارگذاری شد.");
+      void queryClient.invalidateQueries({ queryKey: ["store-dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["store-customization"] });
+      setTimeout(() => setSavedNotice(null), 3000);
+    },
+    onError: (err) => setErrorMsg(translateApiError(err)),
+  });
+
   if (isLoading || !data) {
     return <div className="h-80 rounded-md bg-surface-low animate-pulse" />;
   }
 
   const { customization, entitlements } = data;
   const bannerSrc = mediaUrl(customization.hero_banner_path);
+  const logoSrc = mediaUrl(dashboard?.store.logo_path ?? null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -132,6 +163,46 @@ export default function StoreAdminCustomizationPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Right: Main form */}
         <div className="lg:col-span-7 flex flex-col gap-5">
+          {/* Store Logo */}
+          <div className="rounded-md bg-surface-low border border-outline-variant p-6 flex flex-col gap-4">
+            <h2 className="text-base font-extrabold text-on-surface">
+              لوگوی فروشگاه
+            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              {logoSrc ? (
+                <img
+                  src={logoSrc}
+                  alt="لوگوی فعلی فروشگاه"
+                  className="h-16 w-16 rounded object-contain border border-outline-variant bg-surface-lowest p-1"
+                />
+              ) : (
+                <div className="h-16 w-16 rounded border border-dashed border-outline-variant bg-surface-lowest flex items-center justify-center text-[10px] text-outline text-center px-1">
+                  بدون لوگو
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <label className="inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded text-xs font-bold border transition-colors bg-surface-container text-on-surface border-outline-variant hover:border-accent cursor-pointer">
+                  <Upload className="h-3.5 w-3.5" />
+                  {logoMutation.isPending ? "در حال آپلود..." : "آپلود لوگوی فروشگاه"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={logoMutation.isPending}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) logoMutation.mutate(file);
+                    }}
+                  />
+                </label>
+                <span className="text-[11px] text-on-surface-variant">
+                  پیشنهاد: تصویر مربعی (PNG یا JPG شفاف).
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Colors */}
           <div className="rounded-md bg-surface-low border border-outline-variant p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between">

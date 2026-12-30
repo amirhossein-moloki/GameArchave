@@ -30,30 +30,11 @@ export function CompaniesDirectory({
 
   const totalGames = companies.reduce((sum, c) => sum + c.game_count, 0);
   const featured = companies[0] ?? null;
-  const heroBg = featured
-    ? mediaUrl(featured.banner_path ?? featured.sample_cover_path)
-    : null;
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-6 sm:gap-8">
-      {/* Hero Banner matching Stitch _68 / _69 / _70 */}
-      <section className="relative overflow-hidden rounded-md border border-outline-variant bg-surface-low min-h-[210px] sm:min-h-[240px] flex flex-col lg:flex-row lg:items-end justify-between gap-5 p-6 sm:p-8">
-        {heroBg ? (
-          <img
-            src={heroBg}
-            alt="کمپانی‌ها و استودیوهای بازی‌سازی"
-            className="absolute inset-0 w-full h-full object-cover opacity-30"
-          />
-        ) : (
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-gradient-to-l from-primary-container/25 via-surface-container to-surface-low"
-          />
-        )}
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-t from-[#0b0b0e] via-[#0b0b0e]/65 to-transparent"
-        />
+      {/* Hero Banner — clean dark studio identity stage */}
+      <section className="relative overflow-hidden rounded-md border border-outline-variant bg-gradient-to-l from-primary-container/25 via-surface-low to-surface-lowest min-h-[200px] sm:min-h-[220px] flex flex-col lg:flex-row lg:items-end justify-between gap-5 p-6 sm:p-8">
 
         <div className="relative z-10 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -110,39 +91,55 @@ export function CompaniesDirectory({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((company) => {
-            const cover = mediaUrl(
-              company.banner_path ?? company.sample_cover_path ?? company.logo_path,
-            );
+            const logo = mediaUrl(company.logo_path);
+            const initials = (company.name_en || company.name_fa)
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase() ?? "")
+              .join("");
+
             return (
               <Link
                 key={company.id}
                 href={`/${storeSlug}/companies/${company.slug}`}
                 className="group flex flex-col rounded-md overflow-hidden bg-surface-low border border-outline-variant hover:border-accent/60 transition-colors"
               >
-                <div className="relative h-44 bg-surface-lowest overflow-hidden">
-                  {cover ? (
-                    <img
-                      src={cover}
-                      alt={company.name_fa}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-outline bg-gradient-to-br from-surface-container to-surface-lowest">
-                      <Gamepad2 className="h-9 w-9 opacity-45" />
-                    </div>
-                  )}
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 bg-gradient-to-t from-[#18181c] via-[#18181c]/35 to-transparent"
-                  />
-
+                {/* Studio Logo Stage (company identity only, never game cover art) */}
+                <div className="relative h-40 bg-gradient-to-br from-[#202024] via-[#18181c] to-[#101014] border-b border-outline-variant flex items-center justify-center p-6 overflow-hidden">
                   <span className="absolute top-3 left-3 rounded bg-primary-container px-2.5 py-1 text-[10px] font-bold text-white">
                     {formatNumber(company.game_count)} بازی موجود
                   </span>
 
-                  <div className="absolute bottom-3 right-4 left-4 flex items-end justify-between gap-2">
-                    <h2 className="text-lg font-extrabold text-white truncate group-hover:text-accent transition-colors">
+                  {logo ? (
+                    <img
+                      src={logo}
+                      alt={`${company.name_fa} logo`}
+                      className="max-h-20 max-w-[72%] w-auto h-auto object-contain transition-transform duration-200 group-hover:scale-105 brightness-110"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-1.5 text-center">
+                      <span
+                        dir="ltr"
+                        className="inline-flex h-14 w-14 items-center justify-center rounded-md bg-surface-container border border-accent/35 font-display text-2xl text-accent"
+                      >
+                        {initials || <Gamepad2 className="h-6 w-6" />}
+                      </span>
+                      {company.name_en ? (
+                        <span
+                          dir="ltr"
+                          className="text-xs font-bold text-on-surface-variant tracking-wide"
+                        >
+                          {company.name_en}
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col flex-1 p-4 gap-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="text-base font-extrabold text-white truncate group-hover:text-accent transition-colors">
                       {company.name_fa}
                     </h2>
                     {company.name_en ? (
@@ -154,9 +151,7 @@ export function CompaniesDirectory({
                       </span>
                     ) : null}
                   </div>
-                </div>
 
-                <div className="flex flex-col flex-1 p-4 gap-4">
                   <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2 flex-1">
                     {company.description_fa ||
                       company.description_en ||

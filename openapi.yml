@@ -390,6 +390,36 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/StoreCustomization" }
         "403": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/customization/logo:
+    post:
+      summary: Upload store logo image
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Uploaded logo relative path
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [logo_path]
+                properties:
+                  logo_path:
+                    type: string
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "403": { $ref: "#/components/responses/ErrorResponse" }
   /api/store/design-requests:
     get:
       summary: List store's custom design requests

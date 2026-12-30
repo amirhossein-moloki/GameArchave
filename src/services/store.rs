@@ -1244,6 +1244,39 @@ pub async fn update_store_banner(
     fetch_raw_customization(pool, store_id).await
 }
 
+pub async fn update_store_logo(
+    pool: &PgPool,
+    redis: &RedisService,
+    actor: &AuthAdmin,
+    store_id: i64,
+    logo_path: &str,
+) -> AppResult<String> {
+    let store = require_accessible_store_for_owner(pool, store_id).await?;
+
+    sqlx::query("UPDATE stores SET logo_path = $1, updated_at = NOW() WHERE id = $2")
+        .bind(logo_path)
+        .bind(store_id)
+        .execute(pool)
+        .await?;
+
+    redis
+        .invalidate_prefix(&format!("store:public:{}", store.slug))
+        .await;
+
+    activity::log_action(
+        pool,
+        Some(actor.admin_id),
+        "update_store_logo",
+        "store",
+        &store_id.to_string(),
+        "success",
+        "Updated store logo",
+    )
+    .await;
+
+    Ok(logo_path.to_string())
+}
+
 // --- Custom Design Requests ---
 
 fn map_design_request_row(r: &sqlx::postgres::PgRow) -> CustomDesignRequest {

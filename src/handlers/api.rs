@@ -759,6 +759,57 @@ pub async fn store_owner_upload_banner(
     Ok(Json(updated))
 }
 
+pub async fn store_owner_upload_logo(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> AppResult<Json<serde_json::Value>> {
+    let (auth, store_id) = require_store_owner(&state, &jar).await?;
+    verify_admin_csrf_header(&auth, &headers)?;
+
+    let mut file_bytes: Option<(String, Option<String>, Vec<u8>)> = None;
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|e| AppError::Validation(format!("Invalid multipart payload: {e}")))?
+    {
+        if field.name() == Some("file") {
+            let filename = field.file_name().unwrap_or("logo.png").to_string();
+            let ct = field.content_type().map(|s| s.to_string());
+            let data = read_field_bounded(field, state.config.max_image_bytes).await?;
+            if !data.is_empty() {
+                file_bytes = Some((filename, ct, data));
+            }
+        }
+    }
+
+    let (filename, ct, bytes) =
+        file_bytes.ok_or_else(|| AppError::Validation("Logo image file is required".to_string()))?;
+
+    let saved = state
+        .media_storage
+        .save(
+            "stores/logos",
+            &filename,
+            ct.as_deref(),
+            &bytes,
+            state.config.max_image_bytes,
+            UploadKind::Image,
+        )
+        .await?;
+
+    let logo_path = store::update_store_logo(
+        &state.pool,
+        &state.redis,
+        &auth,
+        store_id,
+        &saved.relative_path,
+    )
+    .await?;
+    Ok(Json(serde_json::json!({ "logo_path": logo_path })))
+}
+
 pub async fn store_owner_list_design_requests(
     State(state): State<AppState>,
     jar: CookieJar,
