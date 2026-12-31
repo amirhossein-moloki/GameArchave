@@ -75,7 +75,17 @@ export async function blogFetch<T>(
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
-    return (await res.json()) as T;
+    const json = (await res.json()) as unknown;
+    // Django StandardResponseRenderer wraps payloads in { data, messagesList }
+    if (
+      json &&
+      typeof json === "object" &&
+      "data" in json &&
+      "messagesList" in json
+    ) {
+      return (json as { data: T }).data;
+    }
+    return json as T;
   } catch {
     return null;
   }
