@@ -57,9 +57,11 @@ services:
       OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:-change-me-in-production-min-32-chars}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-noreply@phonepro.local}
+      SMTP_USERNAME: ${SMTP_USERNAME:-${SMTP_USER:-}}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-${SMTP_PASS:-}}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-${SMTP_FROM:-noreply@phonepro.local}}
+      ZIBAL_MERCHANT: ${ZIBAL_MERCHANT:-}
+      ZIBAL_CALLBACK_URL: ${ZIBAL_CALLBACK_URL:-http://localhost/store/admin/billing/pay}
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-}
       INITIAL_SUPER_ADMIN_USER: ${INITIAL_SUPER_ADMIN_USER:-superadmin}
       INITIAL_SUPER_ADMIN_PASSWORD: ${INITIAL_SUPER_ADMIN_PASSWORD:-}
@@ -89,16 +91,56 @@ services:
     networks:
       - phonepro_net
 
+  blog:
+    build:
+      context: ./blog
+      dockerfile: Dockerfile
+    command: sh -c "/usr/local/bin/docker-entrypoint.sh"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DEBUG: ${BLOG_DEBUG:-false}
+      SECRET_KEY: ${BLOG_SECRET_KEY:-change-me-blog-secret-min-32-chars}
+      ALLOWED_HOSTS: ${BLOG_ALLOWED_HOSTS:-localhost,127.0.0.1,89.167.37.181,blog}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      DATABASE_URL: postgres://${POSTGRES_USER:-phonepro}:${POSTGRES_PASSWORD:-phonepro}@postgres:5432/${BLOG_POSTGRES_DB:-blog}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_URL: redis://redis:6379
+      USE_REDIS: "true"
+      STATIC_URL: /blog-static/
+      MEDIA_URL: /blog-media/
+      BLOG_SERVER_MODE: wsgi
+      GUNICORN_WORKERS: ${BLOG_GUNICORN_WORKERS:-2}
+      GUNICORN_THREADS: ${BLOG_GUNICORN_THREADS:-2}
+      RUN_MIGRATIONS: "true"
+      RUN_COLLECTSTATIC: "true"
+    volumes:
+      - blog_static:/app/staticfiles
+      - blog_media:/app/media
+    expose:
+      - "8000"
+    networks:
+      - phonepro_net
+
   nginx:
     image: nginx:alpine
     restart: unless-stopped
     depends_on:
       - backend
       - frontend
+      - blog
     ports:
       - "${NGINX_PORT:-80}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - blog_static:/var/www/blog-static:ro
+      - blog_media:/var/www/blog-media:ro
     networks:
       - phonepro_net
 
@@ -110,3 +152,5 @@ volumes:
   pg_data:
   redis_data:
   uploads_data:
+  blog_static:
+  blog_media:
