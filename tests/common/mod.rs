@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use phonepro::cache::RedisService;
-use phonepro::config::AppConfig;
-use phonepro::handlers::build_router;
-use phonepro::media::LocalStorage;
-use phonepro::services::email_otp::InMemoryEmailSender;
-use phonepro::state::AppState;
+use gamerack::cache::RedisService;
+use gamerack::config::AppConfig;
+use gamerack::handlers::build_router;
+use gamerack::media::LocalStorage;
+use gamerack::services::email_otp::InMemoryEmailSender;
+use gamerack::state::AppState;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::PgPool;
 use std::str::FromStr;

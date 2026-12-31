@@ -23,15 +23,15 @@ FROM debian:bookworm-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system --gid 1001 phonepro \
-    && useradd --system --uid 1001 --gid phonepro --no-create-home --shell /usr/sbin/nologin phonepro
+    && groupadd --system --gid 1001 gamerack \
+    && useradd --system --uid 1001 --gid gamerack --no-create-home --shell /usr/sbin/nologin gamerack
 
 WORKDIR /app
 
 RUN mkdir -p /app/uploads \
-    && chown -R phonepro:phonepro /app
+    && chown -R gamerack:gamerack /app
 
-COPY --from=builder /app/target/release/phonepro /app/phonepro
+COPY --from=builder /app/target/release/gamerack /app/gamerack
 
 ENV BIND_ADDR=0.0.0.0:8080 \
     UPLOADS_DIR=/app/uploads
@@ -39,6 +39,6 @@ ENV BIND_ADDR=0.0.0.0:8080 \
 VOLUME ["/app/uploads"]
 EXPOSE 8080
 
-USER phonepro
+USER gamerack
 
-CMD ["/app/phonepro"]
+CMD ["/app/gamerack"]

@@ -268,9 +268,9 @@ pub async fn request_password_reset_otp(
     .execute(pool)
     .await?;
 
-    let subject = "PhonePro Password Reset Code";
+    let subject = "GameRack Password Reset Code";
     let body = format!(
-        "Your PhonePro password reset code is: {otp}\n\nThis code expires in 10 minutes. If you did not request this, ignore this email."
+        "Your GameRack password reset code is: {otp}\n\nThis code expires in 10 minutes. If you did not request this, ignore this email."
     );
     email_sender.send_email(&email, subject, &body).await?;
 

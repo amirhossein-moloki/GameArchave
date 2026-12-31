@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: phonepro-postgres
+    container_name: gamerack-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-phonepro}
@@ -21,7 +21,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: phonepro-redis
+    container_name: gamerack-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:

@@ -1,5 +1,5 @@
 [package]
-name = "phonepro"
+name = "gamerack"
 version = "0.1.0"
 edition = "2021"
 description = "PlayStation Game Catalog & CMS (REST API in Rust)"

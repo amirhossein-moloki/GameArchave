@@ -1,4 +1,4 @@
-# REST API Documentation — PhonePro
+# REST API Documentation — GameRack
 
 All state-changing endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) require a valid `X-CSRF-Token` header matching the session/CSRF cookie (except `POST /api/admin/login`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, and `POST /api/store-requests` which use rate limiting). See [openapi.yml](file:///home/amir/github-projects/PhonePro/openapi.yml) for full schemas.
 

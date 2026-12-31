@@ -1,10 +1,10 @@
 mod common;
 
-use phonepro::error::AppError;
-use phonepro::filters::GameFilterQuery;
-use phonepro::media::{parse_external_video_url, LocalStorage, MediaStorage, UploadKind};
-use phonepro::models::GameStatus;
-use phonepro::services::{admin, game, store, taxonomy};
+use gamerack::error::AppError;
+use gamerack::filters::GameFilterQuery;
+use gamerack::media::{parse_external_video_url, LocalStorage, MediaStorage, UploadKind};
+use gamerack::models::GameStatus;
+use gamerack::services::{admin, game, store, taxonomy};
 
 const MINIMAL_PNG: &[u8] = &[
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,

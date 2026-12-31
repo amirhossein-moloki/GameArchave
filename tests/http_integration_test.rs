@@ -4,8 +4,8 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use chrono::{DateTime, Utc};
 use http_body_util::BodyExt;
-use phonepro::models::GameStatus;
-use phonepro::services::{admin, game, store, taxonomy};
+use gamerack::models::GameStatus;
+use gamerack::services::{admin, game, store, taxonomy};
 use tower::ServiceExt;
 
 #[tokio::test]

@@ -2,9 +2,9 @@ mod common;
 
 use std::time::Duration;
 
-use phonepro::cache::RedisService;
-use phonepro::error::AppError;
-use phonepro::i18n::{t, Lang};
+use gamerack::cache::RedisService;
+use gamerack::error::AppError;
+use gamerack::i18n::{t, Lang};
 use sqlx::Row;
 
 #[tokio::test]

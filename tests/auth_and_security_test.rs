@@ -3,10 +3,10 @@ mod common;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use http_body_util::BodyExt;
-use phonepro::auth::{hash_password, verify_password};
-use phonepro::error::AppError;
-use phonepro::models::RoleCode;
-use phonepro::services::{admin, email_otp, store};
+use gamerack::auth::{hash_password, verify_password};
+use gamerack::error::AppError;
+use gamerack::models::RoleCode;
+use gamerack::services::{admin, email_otp, store};
 use tower::ServiceExt;
 
 #[tokio::test]
@@ -125,7 +125,7 @@ async fn test_email_hmac_otp_lockout_single_use_and_session_invalidation() {
         admin::login_admin(&h.pool, &h.config, "superadmin", "SuperAdmin123!")
             .await
             .unwrap();
-    assert!(phonepro::auth::resolve_admin_session(&h.pool, &raw_tok_before, &h.config)
+    assert!(gamerack::auth::resolve_admin_session(&h.pool, &raw_tok_before, &h.config)
         .await
         .is_some());
 
@@ -206,7 +206,7 @@ async fn test_email_hmac_otp_lockout_single_use_and_session_invalidation() {
     .await
     .unwrap();
 
-    assert!(phonepro::auth::resolve_admin_session(&h.pool, &raw_tok_before, &h.config)
+    assert!(gamerack::auth::resolve_admin_session(&h.pool, &raw_tok_before, &h.config)
         .await
         .is_none());
 
