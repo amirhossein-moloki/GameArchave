@@ -1,10 +1,18 @@
-import { ArrowRight, Clock, Eye, Heart, Layers, Tag } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  ChevronLeft,
+  Clock,
+  Star,
+  User,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/blog/article-card";
 import { ArticleComments } from "@/components/blog/article-comments";
 import { ArticleContent } from "@/components/blog/article-content";
+import { BlogSidebar } from "@/components/blog/blog-sidebar";
 import {
   CopyArticleLinkButton,
   ReadingProgressBar,
@@ -13,6 +21,10 @@ import {
   blogMediaUrl,
   fetchArticleComments,
   fetchBlogArticle,
+  fetchBlogArticles,
+  fetchBlogCategories,
+  fetchBlogSeries,
+  fetchBlogTags,
   fetchRelatedArticles,
   formatReadingTime,
 } from "@/lib/blog-api";
@@ -27,16 +39,18 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const article = await fetchBlogArticle(decodeURIComponent(slug));
-  if (!article) {
-    return { title: "مقاله یافت نشد" };
-  }
+  if (!article) return { title: "مقاله یافت نشد" };
+
   const ogImg =
     blogMediaUrl(article.og_image) ?? blogMediaUrl(article.cover_image);
 
   return {
     title: article.seo_title || article.title,
     description:
-      article.seo_description || article.excerpt || article.short_description || undefined,
+      article.seo_description ||
+      article.excerpt ||
+      article.short_description ||
+      undefined,
     alternates: article.canonical_url
       ? { canonical: article.canonical_url }
       : undefined,
@@ -44,7 +58,10 @@ export async function generateMetadata({
       type: "article",
       title: article.seo_title || article.title,
       description:
-        article.seo_description || article.excerpt || article.short_description || undefined,
+        article.seo_description ||
+        article.excerpt ||
+        article.short_description ||
+        undefined,
       publishedTime: article.published_at_iso ?? undefined,
       modifiedTime: article.updated_at_iso ?? undefined,
       images: ogImg ? [{ url: ogImg }] : undefined,
@@ -65,18 +82,35 @@ export default async function MagArticleDetailPage({
     notFound();
   }
 
-  const [relatedFromApi, comments] = await Promise.all([
+  const [
+    relatedFromApi,
+    fallbackLatest,
+    comments,
+    categories,
+    tags,
+    series,
+    popular,
+  ] = await Promise.all([
     article.related_articles?.length
       ? Promise.resolve(article.related_articles)
       : fetchRelatedArticles(decodedSlug),
+    fetchBlogArticles({ page_size: 5 }),
     fetchArticleComments(decodedSlug),
+    fetchBlogCategories(),
+    fetchBlogTags(),
+    fetchBlogSeries(),
+    fetchBlogArticles({ page_size: 4, ordering: "-views_count" }),
   ]);
 
+  const related = (
+    relatedFromApi.length > 0
+      ? relatedFromApi
+      : fallbackLatest.results.filter((a) => a.slug !== decodedSlug)
+  ).slice(0, 4);
+
   const cover = blogMediaUrl(article.cover_image);
-  const avatar = blogMediaUrl(article.author?.avatar);
   const blocks = article.content_blocks ?? article.blocks ?? null;
 
-  // Use Django's structured_data when provided, else build clean Article JSON-LD
   const jsonLd = article.structured_data ?? {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -99,13 +133,14 @@ export default async function MagArticleDetailPage({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "مجله گیم‌رک", item: "/mag" },
-      { "@type": "ListItem", position: 2, name: article.title },
+      { "@type": "ListItem", position: 1, name: "گیم‌رک", item: "/" },
+      { "@type": "ListItem", position: 2, name: "مجله", item: "/mag" },
+      { "@type": "ListItem", position: 3, name: article.title },
     ],
   };
 
   return (
-    <article className="max-w-4xl mx-auto flex flex-col gap-7">
+    <div className="flex flex-col gap-10">
       <ReadingProgressBar />
       <script
         type="application/ld+json"
@@ -116,138 +151,145 @@ export default async function MagArticleDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
 
-      {/* Breadcrumb */}
-      <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
-        <Link href="/mag" className="inline-flex items-center gap-1 hover:text-accent">
-          <ArrowRight className="h-3.5 w-3.5" />
-          مجله گیم‌رک
-        </Link>
-        <span>/</span>
-        {article.category ? (
-          <>
-            <span className="text-accent font-semibold">{article.category}</span>
-            <span>/</span>
-          </>
-        ) : null}
-        <span className="text-on-surface truncate max-w-xs">{article.title}</span>
-      </nav>
-
-      {/* Header */}
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {article.category ? (
-            <span className="rounded bg-primary-container px-2.5 py-0.5 text-[11px] font-bold text-white">
-              {article.category}
-            </span>
-          ) : null}
-          {article.series ? (
-            <Link
-              href="/mag/series"
-              className="inline-flex items-center gap-1 rounded bg-surface-container border border-outline-variant px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:border-accent"
-            >
-              <Layers className="h-3 w-3" />
-              {article.series.title || article.series.name}
+      {/* Exact Sayra Two-Column Detail Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        {/* Right Column: Main Article wrapped in one large rounded dark card */}
+        <article className="lg:col-span-8 xl:col-span-9 rounded-2xl border border-outline-variant/80 bg-surface-low p-5 sm:p-8 lg:p-10 flex flex-col gap-6 lg:gap-7">
+          {/* 1. Breadcrumb */}
+          <nav
+            aria-label="مسیر صفحه"
+            className="flex flex-wrap items-center gap-1.5 text-xs lg:text-[13px] text-on-surface-variant"
+          >
+            <Link href="/" className="hover:text-accent">
+              گیم‌رک
             </Link>
-          ) : null}
-        </div>
+            <ChevronLeft className="h-3.5 w-3.5 text-outline" />
+            <Link href="/mag" className="hover:text-accent">
+              مجله
+            </Link>
+            {article.category ? (
+              <>
+                <ChevronLeft className="h-3.5 w-3.5 text-outline" />
+                <span className="text-on-surface">{article.category}</span>
+              </>
+            ) : null}
+            <ChevronLeft className="h-3.5 w-3.5 text-outline" />
+            <span className="text-on-surface-variant truncate max-w-xs sm:max-w-md">
+              {article.title}
+            </span>
+          </nav>
 
-        <h1 className="font-display text-3xl sm:text-5xl text-on-surface leading-[1.2]">
-          {article.title}
-        </h1>
+          {/* 2. Hero / Title & Metadata Block */}
+          <header className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {article.category ? (
+                <span className="rounded-full bg-surface-container border border-outline-variant px-3 py-1 text-[11px] font-bold text-on-surface">
+                  {article.category}
+                </span>
+              ) : null}
+              {article.is_hot ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-[11px] font-extrabold text-on-primary">
+                  <Star className="h-3 w-3 fill-current" />
+                  مقاله ویژه
+                </span>
+              ) : null}
+            </div>
 
-        {article.excerpt || article.short_description ? (
-          <p className="text-base text-on-surface-variant leading-relaxed">
-            {article.excerpt || article.short_description}
-          </p>
-        ) : null}
+            <h1 className="text-[22px] sm:text-[26px] lg:text-[32px] font-extrabold leading-[1.45] text-white">
+              {article.title}
+            </h1>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-y border-outline-variant py-3.5 text-xs text-on-surface-variant">
-          <div className="flex items-center gap-2.5">
-            {avatar ? (
+            {article.excerpt || article.short_description ? (
+              <p className="text-[14.5px] sm:text-[15.5px] lg:text-[16.5px] leading-[1.95] text-on-surface-variant">
+                {article.excerpt || article.short_description}
+              </p>
+            ) : null}
+
+            {/* Metadata & Share Bar */}
+            <div className="border-y border-outline-variant py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs lg:text-[13px] text-on-surface-variant">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                  <User className="h-4 w-4 text-accent" />
+                  {article.author?.display_name ?? "تحریریه گیم‌رک"}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-4 w-4 text-outline" />
+                  {article.published_at_iso
+                    ? formatJalaliDate(article.published_at_iso)
+                    : article.published_at || "منتشرشده"}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-outline" />
+                  {formatReadingTime(article.reading_time_sec)}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Star className="h-4 w-4 text-outline" />
+                  {formatNumber(article.views_count ?? 0)} بازدید
+                </span>
+              </div>
+
+              <CopyArticleLinkButton />
+            </div>
+          </header>
+
+          {/* 3. Cover Image */}
+          {cover ? (
+            <figure className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-outline-variant bg-surface-lowest">
               <img
-                src={avatar}
-                alt={article.author?.display_name ?? "نویسنده"}
-                className="h-8 w-8 rounded-full object-cover border border-outline-variant"
+                src={cover}
+                alt={article.cover_image?.alt_text || article.title}
+                className="w-full h-full object-cover"
               />
-            ) : (
-              <span className="h-8 w-8 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center font-bold text-accent">
-                {(article.author?.display_name ?? "گ").slice(0, 1)}
-              </span>
-            )}
-            <div className="flex flex-col">
-              <span className="font-bold text-on-surface">
-                {article.author?.display_name ?? "تحریریه گیم‌رک"}
-              </span>
-              <span className="text-[11px] text-outline">
-                {article.published_at_iso
-                  ? formatJalaliDate(article.published_at_iso)
-                  : article.published_at || "منتشرشده"}
-              </span>
+            </figure>
+          ) : null}
+
+          {/* 4. Collapsible TOC + Rich Article Body */}
+          <ArticleContent content={article.content} blocks={blocks} />
+
+          {/* 5. Article Bottom Footer Bar (matching Sayra) */}
+          <div className="border-t border-outline-variant pt-6">
+            <div className="rounded-xl border border-outline-variant bg-surface-container/50 p-4 flex flex-wrap items-center justify-between gap-3">
+              <CopyArticleLinkButton />
+              <Link
+                href="/mag"
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent hover:underline"
+              >
+                مشاهده همه مقاله‌ها
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-[11px]">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-accent" />
-              {formatReadingTime(article.reading_time_sec)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Eye className="h-3.5 w-3.5" />
-              {formatNumber(article.views_count ?? 0)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Heart className="h-3.5 w-3.5" />
-              {formatNumber(article.likes_count ?? 0)}
-            </span>
-            <CopyArticleLinkButton />
-          </div>
-        </div>
-      </header>
+          {/* 6. Comments */}
+          <ArticleComments slug={decodedSlug} initialComments={comments} />
+        </article>
 
-      {/* Cover Image */}
-      {cover ? (
-        <figure className="rounded-md overflow-hidden border border-outline-variant bg-surface-lowest">
-          <img
-            src={cover}
-            alt={article.cover_image?.alt_text || article.title}
-            className="w-full max-h-[520px] object-cover"
+        {/* Left Column: Same Full Blog Sidebar */}
+        <div className="lg:col-span-4 xl:col-span-3">
+          <BlogSidebar
+            categories={categories}
+            tags={tags}
+            series={series}
+            popular={popular.results}
+            activeSort="latest"
+            activeHot={false}
           />
-        </figure>
-      ) : null}
-
-      {/* Body */}
-      <ArticleContent content={article.content} blocks={blocks} />
-
-      {/* Tags */}
-      {article.tags && article.tags.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-outline-variant">
-          <Tag className="h-4 w-4 text-accent shrink-0" />
-          {article.tags.map((tag) => (
-            <Link
-              key={tag.id}
-              href={`/mag/tag/${encodeURIComponent(tag.slug)}`}
-              className="rounded-full bg-surface-low border border-outline-variant px-3 py-1 text-xs font-semibold text-on-surface-variant hover:border-accent hover:text-accent transition-colors"
-            >
-              #{tag.name}
-            </Link>
-          ))}
         </div>
-      ) : null}
+      </div>
 
-      {/* Related Articles */}
-      {relatedFromApi.length > 0 ? (
-        <section className="flex flex-col gap-4 pt-6 border-t border-outline-variant">
-          <h2 className="text-lg font-extrabold text-on-surface">مقالات مرتبط</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {relatedFromApi.slice(0, 3).map((item) => (
+      {/* Full-Width 4-Column Related Articles Below Both Columns (exact Sayra layout) */}
+      {related.length > 0 ? (
+        <section className="border-t border-outline-variant pt-8 flex flex-col gap-5">
+          <h2 className="text-xl font-extrabold text-on-surface">
+            مقاله‌های مرتبط
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {related.map((item) => (
               <ArticleCard key={item.id} article={item} />
             ))}
           </div>
         </section>
       ) : null}
-
-      {/* Comments */}
-      <ArticleComments slug={decodedSlug} initialComments={comments} />
-    </article>
+    </div>
   );
 }

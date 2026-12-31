@@ -6,6 +6,22 @@ interface ArticleContentProps {
   blocks?: BlogContentBlock[] | null;
 }
 
+function extractMarkdownHeadings(
+  raw: string,
+): { id: string; text: string; level: number }[] {
+  const headings: { id: string; text: string; level: number }[] = [];
+  let idx = 0;
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("### ")) {
+      headings.push({ id: `md-${idx++}`, text: trimmed.slice(4).trim(), level: 3 });
+    } else if (trimmed.startsWith("## ")) {
+      headings.push({ id: `md-${idx++}`, text: trimmed.slice(3).trim(), level: 2 });
+    }
+  }
+  return headings;
+}
+
 function renderMarkdownIfNeeded(raw: string): string {
   // Django ContentNormalizationMixin normalizes stored HTML into Markdown via markdownify
   const hasHtmlBlocks = /<(p|h[1-6]|ul|ol|div|blockquote|table)\b/i.test(raw);
@@ -15,6 +31,7 @@ function renderMarkdownIfNeeded(raw: string): string {
   const out: string[] = [];
   let inList = false;
   let tableRows: string[][] = [];
+  let headingIdx = 0;
 
   const escapeHtml = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -91,10 +108,10 @@ function renderMarkdownIfNeeded(raw: string): string {
 
     if (trimmed.startsWith("### ")) {
       flushList();
-      out.push(`<h3>${inline(trimmed.slice(4))}</h3>`);
+      out.push(`<h3 id="md-${headingIdx++}">${inline(trimmed.slice(4))}</h3>`);
     } else if (trimmed.startsWith("## ")) {
       flushList();
-      out.push(`<h2>${inline(trimmed.slice(3))}</h2>`);
+      out.push(`<h2 id="md-${headingIdx++}">${inline(trimmed.slice(3))}</h2>`);
     } else if (trimmed.startsWith("# ")) {
       flushList();
       out.push(`<h2>${inline(trimmed.slice(2))}</h2>`);
@@ -143,29 +160,47 @@ export function ArticleContent({ content, blocks }: ArticleContentProps) {
   const visibleBlocks = (blocks ?? []).filter(
     (b) => !(b.meta && b.meta.hidden === true) && !(b.meta && b.meta.deleted === true),
   );
-  const headings = extractHeadings(visibleBlocks);
+  const blockHeadings = extractHeadings(visibleBlocks);
+  const mdHeadings =
+    visibleBlocks.length === 0 && content ? extractMarkdownHeadings(content) : [];
+  const headings = blockHeadings.length > 0 ? blockHeadings : mdHeadings;
 
   return (
     <div className="flex flex-col gap-6">
       {headings.length >= 2 ? (
-        <nav
-          aria-label="فهرست مطالب"
-          className="rounded-md bg-surface-low border border-outline-variant p-4 sm:p-5"
+        <details
+          open
+          className="group rounded-xl bg-surface-container/40 border border-outline-variant p-4 md:p-5"
         >
-          <p className="text-xs font-extrabold text-accent mb-2.5">فهرست مطالب</p>
-          <ul className="flex flex-col gap-1.5 text-xs">
-            {headings.map((h) => (
-              <li key={h.id} className={h.level === 3 ? "pr-4" : ""}>
+          <summary className="flex items-center justify-between gap-2 cursor-pointer list-none select-none">
+            <span className="flex items-center gap-2.5">
+              <span className="h-7 w-7 rounded-lg bg-accent/15 border border-accent/30 flex items-center justify-center text-accent text-xs font-extrabold">
+                ≡
+              </span>
+              <span className="text-sm font-extrabold text-on-surface">
+                فهرست مطالب
+              </span>
+            </span>
+            <span className="text-xs text-accent transition-transform group-open:rotate-180">
+              ⌄
+            </span>
+          </summary>
+          <ol className="mt-3.5 pt-3.5 border-t border-outline-variant flex flex-col gap-2 text-xs md:text-[13px]">
+            {headings.map((h, i) => (
+              <li key={h.id} className={h.level === 3 ? "pr-5" : ""}>
                 <a
                   href={`#${h.id}`}
-                  className="text-on-surface-variant hover:text-on-surface transition-colors"
+                  className="inline-flex items-center gap-2 text-on-surface-variant hover:text-accent hover:underline underline-offset-4 transition-colors"
                 >
-                  • {h.text}
+                  <span className="font-bold text-accent/85">
+                    {new Intl.NumberFormat("fa-IR").format(i + 1)}.
+                  </span>
+                  <span>{h.text}</span>
                 </a>
               </li>
             ))}
-          </ul>
-        </nav>
+          </ol>
+        </details>
       ) : null}
 
       {visibleBlocks.length > 0 ? (
@@ -276,7 +311,7 @@ export function ArticleContent({ content, blocks }: ArticleContentProps) {
         </div>
       ) : content ? (
         <div
-          className="text-[15px] leading-[1.95] text-on-surface/90 space-y-5 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:text-on-surface [&_h2]:pt-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-on-surface [&_h3]:pt-3 [&_a]:text-accent [&_a]:underline [&_figure]:my-4 [&_img]:w-full [&_img]:rounded-md [&_img]:border [&_img]:border-outline-variant [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-on-surface-variant [&_blockquote]:border-r-4 [&_blockquote]:border-accent [&_blockquote]:bg-surface-low [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-l [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_table]:w-full [&_table]:text-right [&_table]:text-xs [&_table]:rounded-md [&_table]:overflow-hidden [&_table]:border [&_table]:border-outline-variant [&_table]:bg-surface-low [&_thead]:bg-surface-container [&_th]:py-3 [&_th]:px-4 [&_th]:font-extrabold [&_th]:text-on-surface [&_th]:border-b [&_th]:border-outline-variant [&_td]:py-3 [&_td]:px-4 [&_td]:text-on-surface-variant [&_td]:border-b [&_td]:border-outline-variant/60"
+          className="text-[15px] md:text-[16px] leading-[2.05] text-on-surface/90 space-y-5 [&_h2]:border-r-[3px] [&_h2]:border-accent [&_h2]:pr-3.5 [&_h2]:text-xl [&_h2]:md:text-[23px] [&_h2]:font-extrabold [&_h2]:text-on-surface [&_h2]:pt-1 [&_h2]:scroll-mt-24 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-on-surface [&_h3]:pt-2 [&_h3]:scroll-mt-24 [&_a]:text-accent [&_a]:underline [&_a]:decoration-accent/40 [&_a]:underline-offset-4 [&_figure]:my-4 [&_img]:w-full [&_img]:max-h-[560px] [&_img]:object-cover [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-on-surface-variant [&_blockquote]:rounded-xl [&_blockquote]:border [&_blockquote]:border-outline-variant [&_blockquote]:border-r-[3px] [&_blockquote]:border-r-accent [&_blockquote]:bg-surface-container/60 [&_blockquote]:px-5 [&_blockquote]:py-4 [&_ul]:list-disc [&_ul]:pr-6 [&_ul]:space-y-2 [&_ol]:list-decimal [&_ol]:pr-6 [&_table]:w-full [&_table]:text-right [&_table]:text-xs [&_table]:rounded-xl [&_table]:overflow-hidden [&_table]:border [&_table]:border-outline-variant [&_table]:bg-surface-lowest [&_thead]:bg-surface-container [&_th]:py-3 [&_th]:px-4 [&_th]:font-extrabold [&_th]:text-on-surface [&_th]:border-b [&_th]:border-outline-variant [&_td]:py-3 [&_td]:px-4 [&_td]:text-on-surface-variant [&_td]:border-b [&_td]:border-outline-variant/60"
           dangerouslySetInnerHTML={{
             __html: sanitizeBasicHtml(renderMarkdownIfNeeded(content)),
           }}
