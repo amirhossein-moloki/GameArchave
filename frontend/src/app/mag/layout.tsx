@@ -6,7 +6,7 @@ import { absoluteUrl, BRAND } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    default: `مجله ${BRAND.nameFa} (${BRAND.nameEn}) — اخبار، بررسی و راهنمای بازی‌های PlayStation`,
+    default: "مجله — اخبار، بررسی و راهنمای بازی‌های PlayStation",
     template: `%s | مجله ${BRAND.nameFa} (${BRAND.nameEn})`,
   },
   description:

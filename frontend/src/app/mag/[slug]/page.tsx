@@ -127,7 +127,14 @@ export default async function MagArticleDetailPage({
 
   const articleUrl =
     article.canonical_url || absoluteUrl(`/mag/${encodeURIComponent(decodedSlug)}`);
-  const jsonLd = article.structured_data ?? {
+  const hasStructuredData =
+    article.structured_data &&
+    typeof article.structured_data === "object" &&
+    !Array.isArray(article.structured_data) &&
+    Object.keys(article.structured_data).length > 0;
+  const jsonLd = hasStructuredData
+    ? article.structured_data
+    : {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.seo_title || article.title,
