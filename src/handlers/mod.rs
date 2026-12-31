@@ -2,10 +2,10 @@ pub mod api;
 
 use std::net::SocketAddr;
 
-use axum::extract::{ConnectInfo, DefaultBodyLimit, Request};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use axum_extra::extract::cookie::CookieJar;
@@ -321,6 +321,10 @@ pub fn build_router(state: AppState) -> Router {
                 )),
         )
         .layer(DefaultBodyLimit::max(upload_body_limit))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            ai_api_key_middleware,
+        ))
         .layer(middleware::from_fn(security_headers_middleware))
         .fallback(fallback_not_found);
 
@@ -336,13 +340,99 @@ pub fn build_router(state: AppState) -> Router {
                     Method::DELETE,
                     Method::OPTIONS,
                 ])
-                .allow_headers([header::CONTENT_TYPE, header::HeaderName::from_static("x-csrf-token")])
+                .allow_headers([
+                    header::CONTENT_TYPE,
+                    header::AUTHORIZATION,
+                    header::HeaderName::from_static("x-csrf-token"),
+                    header::HeaderName::from_static("x-api-key"),
+                ])
                 .allow_credentials(true);
             router = router.layer(cors);
         }
     }
 
     router.with_state(state)
+}
+
+/// Optional machine/AI agent authentication via `X-API-Key` or `Authorization: Bearer`.
+/// Disabled unless `AI_API_KEY` is configured with length >= 24.
+/// Maps to an active `super_admin` session row (hashed token) so all existing handlers
+/// and audit logs work identically without modifying browser cookie/CSRF auth.
+async fn ai_api_key_middleware(
+    State(state): State<AppState>,
+    mut req: Request,
+    next: Next,
+) -> Response {
+    let provided = req
+        .headers()
+        .get("x-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            req.headers()
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.strip_prefix("Bearer ").or_else(|| s.strip_prefix("bearer ")))
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+        })
+        .map(|s| s.to_string());
+
+    let Some(provided_key) = provided else {
+        return next.run(req).await;
+    };
+
+    let configured = &state.config.ai_api_key;
+    if configured.len() < 24 || !crate::auth::constant_time_eq(&provided_key, configured) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid API Key" })),
+        )
+            .into_response();
+    }
+
+    let token_hash = crate::auth::hash_token(configured);
+    let admin_id: Option<i64> = sqlx::query_scalar(
+        r#"
+        SELECT a.id FROM administrators a
+        JOIN roles r ON r.id = a.role_id
+        WHERE r.code = 'super_admin' AND a.is_active = TRUE
+        ORDER BY a.id ASC LIMIT 1
+        "#,
+    )
+    .fetch_optional(&state.pool)
+    .await
+    .ok()
+    .flatten();
+
+    if let Some(admin_id) = admin_id {
+        let csrf = "api-key-csrf";
+        let _ = sqlx::query(
+            r#"
+            INSERT INTO admin_sessions (admin_id, token_hash, csrf_token, created_at, last_active_at, expires_at)
+            VALUES ($1, $2, $3, NOW(), NOW(), NOW() + INTERVAL '365 days')
+            ON CONFLICT (token_hash) DO UPDATE
+            SET last_active_at = NOW(), expires_at = NOW() + INTERVAL '365 days', csrf_token = EXCLUDED.csrf_token
+            "#,
+        )
+        .bind(admin_id)
+        .bind(&token_hash)
+        .bind(csrf)
+        .execute(&state.pool)
+        .await;
+
+        let cookie_val = format!("{}={}", crate::auth::ADMIN_COOKIE_NAME, configured);
+        if let Ok(hv) = HeaderValue::from_str(&cookie_val) {
+            req.headers_mut().insert(header::COOKIE, hv);
+        }
+        req.headers_mut().insert(
+            header::HeaderName::from_static("x-csrf-token"),
+            HeaderValue::from_static(csrf),
+        );
+    }
+
+    next.run(req).await
 }
 
 async fn fallback_not_found() -> (StatusCode, Json<serde_json::Value>) {

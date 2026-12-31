@@ -911,6 +911,11 @@ components:
       type: apiKey
       in: cookie
       name: phonepro_admin
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Optional machine/AI agent key (enabled when AI_API_KEY env var >= 24 chars). Also accepts Authorization Bearer.
   parameters:
     StoreSlug:
       name: store

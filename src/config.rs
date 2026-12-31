@@ -31,6 +31,7 @@ pub struct AppConfig {
     pub smtp_from_email: String,
     pub zibal_merchant: String,
     pub zibal_callback_url: String,
+    pub ai_api_key: String,
     pub seed_demo: bool,
 }
 
@@ -82,6 +83,10 @@ impl AppConfig {
                 .to_string(),
             zibal_callback_url: env::var("ZIBAL_CALLBACK_URL")
                 .unwrap_or_else(|_| "http://localhost:8095/store/admin/billing/pay".to_string())
+                .trim()
+                .to_string(),
+            ai_api_key: env::var("AI_API_KEY")
+                .unwrap_or_default()
                 .trim()
                 .to_string(),
             seed_demo: env_bool("SEED_DEMO", false),

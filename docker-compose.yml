@@ -62,6 +62,7 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-${SMTP_FROM:-noreply@phonepro.local}}
       ZIBAL_MERCHANT: ${ZIBAL_MERCHANT:-}
       ZIBAL_CALLBACK_URL: ${ZIBAL_CALLBACK_URL:-http://localhost/store/admin/billing/pay}
+      AI_API_KEY: ${AI_API_KEY:-}
       CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-}
       INITIAL_SUPER_ADMIN_USER: ${INITIAL_SUPER_ADMIN_USER:-superadmin}
       INITIAL_SUPER_ADMIN_PASSWORD: ${INITIAL_SUPER_ADMIN_PASSWORD:-}
@@ -121,6 +122,8 @@ services:
       GUNICORN_THREADS: ${BLOG_GUNICORN_THREADS:-2}
       RUN_MIGRATIONS: "true"
       RUN_COLLECTSTATIC: "true"
+      ENABLE_STATIC_API_KEY_AUTH: ${BLOG_ENABLE_API_KEY:-true}
+      STATIC_API_KEY: ${AI_API_KEY:-}
     volumes:
       - blog_static:/app/staticfiles
       - blog_media:/app/media
