@@ -1,0 +1,143 @@
+worker_processes auto;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+
+    sendfile           on;
+    tcp_nopush         on;
+    keepalive_timeout  65;
+    server_tokens      off;
+
+    client_max_body_size 160m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_types
+        text/plain
+        text/css
+        application/json
+        application/javascript
+        text/xml
+        application/xml
+        application/xml+rss
+        text/javascript
+        image/svg+xml;
+
+    upstream backend_upstream {
+        server backend:8080;
+        keepalive 32;
+    }
+
+    upstream frontend_upstream {
+        server frontend:3000;
+        keepalive 32;
+    }
+
+    upstream blog_upstream {
+        server blog:8000;
+        keepalive 16;
+    }
+
+    server {
+        listen 80;
+        server_name __DOMAIN__ www.__DOMAIN__;
+
+        location /.well-known/acme-challenge/ {
+            root /var/www/certbot;
+        }
+
+        location / {
+            return 301 https://$host$request_uri;
+        }
+    }
+
+    server {
+        listen 443 ssl;
+        http2 on;
+        server_name __DOMAIN__ www.__DOMAIN__;
+
+        ssl_certificate     /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+        ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+        ssl_protocols       TLSv1.2 TLSv1.3;
+        ssl_ciphers         HIGH:!aNULL:!MD5;
+        ssl_prefer_server_ciphers on;
+        ssl_session_cache   shared:SSL:10m;
+        ssl_session_timeout 1d;
+
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+        # Backend REST API
+        location /api/ {
+            proxy_pass http://backend_upstream;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header Connection "";
+            proxy_read_timeout 120s;
+            proxy_send_timeout 120s;
+        }
+
+        # Backend uploaded media files
+        location /media/ {
+            proxy_pass http://backend_upstream;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header Connection "";
+        }
+
+        # Blog static & media files (isolated from GameRack /media/)
+        location /blog-static/ {
+            alias /var/www/blog-static/;
+            access_log off;
+            expires 7d;
+            add_header Cache-Control "public, max-age=604800";
+        }
+
+        location /blog-media/ {
+            alias /var/www/blog-media/;
+            access_log off;
+            expires 7d;
+            add_header Cache-Control "public, max-age=604800";
+        }
+
+        # Blog SEO API, Admin, Sitemap (/blog/sitemap.xml), Robots (/blog/robots.txt)
+        location /blog/ {
+            proxy_pass http://blog_upstream/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Script-Name /blog;
+            proxy_set_header Connection "";
+            proxy_read_timeout 120s;
+            proxy_send_timeout 120s;
+        }
+
+        # Next.js SSR, static assets, /_next/, /[store]/..., /admin, /store/admin
+        location / {
+            proxy_pass http://frontend_upstream;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "upgrade";
+        }
+    }
+}
