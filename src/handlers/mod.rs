@@ -178,6 +178,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/taxonomies", get(api::public_taxonomies))
         .route("/api/plans", get(api::public_plans))
         // Public Storefront (multi-tenant)
+        .route("/api/stores", get(api::list_public_stores))
         .route("/api/stores/:store/info", get(api::get_store_info))
         .route("/api/stores/:store/companies", get(api::list_store_companies))
         .route("/api/stores/:store/companies/:slug", get(api::get_store_company_detail))

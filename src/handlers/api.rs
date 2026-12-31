@@ -117,6 +117,32 @@ pub struct PublicTaxonomiesResponse {
     pub companies: Vec<Company>,
 }
 
+#[derive(Serialize, sqlx::FromRow)]
+pub struct PublicStoreSummary {
+    pub slug: String,
+    pub name_fa: String,
+    pub updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Lists active, non-expired storefronts for sitemap discovery.
+pub async fn list_public_stores(
+    State(state): State<AppState>,
+) -> AppResult<Json<Vec<PublicStoreSummary>>> {
+    let stores = sqlx::query_as::<_, PublicStoreSummary>(
+        r#"
+        SELECT slug, name_fa, updated_at
+        FROM stores
+        WHERE is_active = TRUE
+          AND (subscription_status = 'active' OR subscription_status = 'trial')
+          AND (subscription_expires_at IS NULL OR subscription_expires_at > NOW())
+        ORDER BY id ASC
+        "#,
+    )
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(Json(stores))
+}
+
 pub async fn public_taxonomies(
     State(state): State<AppState>,
 ) -> AppResult<Json<PublicTaxonomiesResponse>> {
