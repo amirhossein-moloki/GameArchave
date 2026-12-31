@@ -11,3 +11,6 @@ frontend/tsconfig.tsbuildinfo
 brag-output/composition/.hyperframes/
 
 stitch_playstation_games_showcase_catalog/
+
+.agents/
+skills-lock.json
