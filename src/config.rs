@@ -32,6 +32,7 @@ pub struct AppConfig {
     pub zibal_merchant: String,
     pub zibal_callback_url: String,
     pub ai_api_key: String,
+    pub skip_otp: bool,
     pub seed_demo: bool,
 }
 
@@ -89,6 +90,7 @@ impl AppConfig {
                 .unwrap_or_default()
                 .trim()
                 .to_string(),
+            skip_otp: env_bool("SKIP_OTP", false),
             seed_demo: env_bool("SEED_DEMO", false),
         }
     }

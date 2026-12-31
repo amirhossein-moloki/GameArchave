@@ -108,7 +108,7 @@ export default function LoginPage() {
   function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     const cleanedOtp = otp.trim();
-    if (!/^\d{6}$/.test(cleanedOtp)) {
+    if (cleanedOtp !== "0" && !/^\d{6}$/.test(cleanedOtp)) {
       setOtpError("کد تأیید باید ۶ رقم عددی باشد.");
       return;
     }

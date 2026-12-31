@@ -418,54 +418,71 @@ pub async fn verify_email_login_otp(
 ) -> AppResult<(AuthAdmin, String, bool)> {
     let email = raw_email.trim().to_ascii_lowercase();
     let otp_clean = otp.trim();
-    if email.is_empty() || otp_clean.len() != 6 || !otp_clean.chars().all(|c| c.is_ascii_digit()) {
+    let bypass = config.skip_otp && (otp_clean == "0" || otp_clean == "000000");
+
+    if !bypass
+        && (email.is_empty() || otp_clean.len() != 6 || !otp_clean.chars().all(|c| c.is_ascii_digit()))
+    {
         return Err(AppError::Validation(
             "Invalid email or 6-digit OTP".to_string(),
         ));
     }
-
-    let otp_row = sqlx::query(
-        r#"
-        SELECT id, otp_hmac, attempts
-        FROM email_login_otps
-        WHERE email = $1 AND used_at IS NULL AND expires_at > NOW()
-        ORDER BY created_at DESC
-        LIMIT 1
-        "#,
-    )
-    .bind(&email)
-    .fetch_optional(pool)
-    .await?
-    .ok_or_else(|| AppError::Validation("Invalid or expired OTP".to_string()))?;
-
-    let otp_id: i64 = otp_row.get("id");
-    let stored_hmac: String = otp_row.get("otp_hmac");
-    let attempts: i32 = otp_row.get("attempts");
-
-    if attempts >= 5 {
+    if email.is_empty() || !email.contains('@') {
         return Err(AppError::Validation(
-            "Maximum OTP verification attempts exceeded. Please request a new code.".to_string(),
+            "Valid email address is required".to_string(),
         ));
     }
 
-    if !verify_otp_hmac(&config.otp_hmac_secret, otp_clean, &email, &stored_hmac) {
-        sqlx::query("UPDATE email_login_otps SET attempts = attempts + 1 WHERE id = $1")
-            .bind(otp_id)
-            .execute(pool)
-            .await?;
-        return Err(AppError::Validation("Invalid or expired OTP".to_string()));
-    }
+    let otp_id = if !bypass {
+        let otp_row = sqlx::query(
+            r#"
+            SELECT id, otp_hmac, attempts
+            FROM email_login_otps
+            WHERE email = $1 AND used_at IS NULL AND expires_at > NOW()
+            ORDER BY created_at DESC
+            LIMIT 1
+            "#,
+        )
+        .bind(&email)
+        .fetch_optional(pool)
+        .await?
+        .ok_or_else(|| AppError::Validation("Invalid or expired OTP".to_string()))?;
+
+        let otp_id: i64 = otp_row.get("id");
+        let stored_hmac: String = otp_row.get("otp_hmac");
+        let attempts: i32 = otp_row.get("attempts");
+
+        if attempts >= 5 {
+            return Err(AppError::Validation(
+                "Maximum OTP verification attempts exceeded. Please request a new code.".to_string(),
+            ));
+        }
+
+        if !verify_otp_hmac(&config.otp_hmac_secret, otp_clean, &email, &stored_hmac) {
+            sqlx::query("UPDATE email_login_otps SET attempts = attempts + 1 WHERE id = $1")
+                .bind(otp_id)
+                .execute(pool)
+                .await?;
+            return Err(AppError::Validation("Invalid or expired OTP".to_string()));
+        }
+        Some(otp_id)
+    } else {
+        tracing::warn!(email = %email, "SKIP_OTP enabled: bypassing email OTP verification");
+        None
+    };
 
     let mut tx = pool.begin().await?;
 
-    let marked = sqlx::query(
-        "UPDATE email_login_otps SET used_at = NOW() WHERE id = $1 AND used_at IS NULL",
-    )
-    .bind(otp_id)
-    .execute(&mut *tx)
-    .await?;
-    if marked.rows_affected() == 0 {
-        return Err(AppError::Validation("Invalid or expired OTP".to_string()));
+    if let Some(otp_id) = otp_id {
+        let marked = sqlx::query(
+            "UPDATE email_login_otps SET used_at = NOW() WHERE id = $1 AND used_at IS NULL",
+        )
+        .bind(otp_id)
+        .execute(&mut *tx)
+        .await?;
+        if marked.rows_affected() == 0 {
+            return Err(AppError::Validation("Invalid or expired OTP".to_string()));
+        }
     }
 
     let existing = sqlx::query(
