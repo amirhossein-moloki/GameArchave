@@ -5,15 +5,13 @@ import {
   ArrowRight,
   Check,
   Copy,
-  ExternalLink,
   Gamepad2,
   HeartOff,
-  Send,
   Trash2,
-  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { MessengerIcon } from "@/components/storefront/messenger-icon";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { formatNumber, mediaUrl } from "@/lib/format";
@@ -37,7 +35,7 @@ export function InstallListView({
 }: InstallListViewProps) {
   const queryClient = useQueryClient();
   const [copied, setCopied] = useState(false);
-  const [sendOpen, setSendOpen] = useState(false);
+  const [lastSent, setLastSent] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const enabledMessengers = getEnabledMessengers(socialLinks);
 
@@ -101,14 +99,11 @@ export function InstallListView({
     }
   }
 
-  async function handleOpenSendModal() {
-    await copyListToClipboard();
-    setSendOpen(true);
-  }
-
-  async function handleSendVia(key: MessengerKey, target: string) {
+  async function handleSendVia(key: MessengerKey, label: string, target: string) {
     const text = buildListText();
     await copyListToClipboard();
+    setLastSent(label);
+    setTimeout(() => setLastSent(null), 3000);
     const url = buildMessengerUrl(key, target, text);
     if (url) {
       window.open(url, "_blank", "noopener,noreferrer");
@@ -284,118 +279,68 @@ export function InstallListView({
               />
             </div>
 
-            <div className="flex flex-col gap-2.5">
-              <Button size="lg" onClick={handleOpenSendModal} className="w-full">
-                <Send className="h-4 w-4" />
-                ارسال لیست به فروشگاه
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={copyListToClipboard}
-                className="w-full"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4" />
-                    لیست کپی شد!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" />
-                    فقط کپی کردن لیست
-                  </>
-                )}
-              </Button>
-            </div>
-          </aside>
-        </div>
-      )}
-
-      {sendOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
-          onClick={() => setSendOpen(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-low p-6 flex flex-col gap-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-base font-extrabold text-on-surface">
-                  ارسال لیست بازی‌ها به {storeName}
-                </h3>
-                <p className="mt-1 text-xs text-on-surface-variant">
-                  لیست شما به‌صورت خودکار کپی شد. یکی از پیام‌رسان‌های زیر را انتخاب کنید تا به شماره فروشگاه ارسال شود.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="بستن"
-                onClick={() => setSendOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded border border-outline-variant text-on-surface-variant hover:text-on-surface cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {enabledMessengers.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {enabledMessengers.map((m) => (
-                  <button
-                    key={m.key}
-                    type="button"
-                    onClick={() => handleSendVia(m.key, m.value)}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container px-4 py-3 text-right hover:border-accent transition-colors cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: m.badgeColor }}
-                      />
-                      <span className="flex flex-col min-w-0">
-                        <span className="text-sm font-extrabold text-on-surface">
-                          {m.label}
-                        </span>
-                        {!m.supportsPrefill ? (
-                          <span className="text-[10px] text-on-surface-variant">
-                            لیست کپی شد، فقط Paste کنید
-                          </span>
-                        ) : null}
-                      </span>
-                    </span>
-                    <ExternalLink className="h-4 w-4 text-accent shrink-0" />
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-outline-variant bg-surface-container p-4 text-xs text-on-surface-variant leading-relaxed">
-                این فروشگاه هنوز پیام‌رسان فعالی ثبت نکرده است. لیست بازی‌ها کپی شده و می‌توانید آن را هنگام مراجعه حضوری یا در پیام دلخواهتان Paste کنید.
-              </div>
-            )}
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={copyListToClipboard}
-              className="w-full"
-            >
+            <Button size="lg" onClick={copyListToClipboard} className="w-full">
               {copied ? (
                 <>
                   <Check className="h-4 w-4" />
-                  لیست کپی شد
+                  لیست کپی شد!
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" />
-                  کپی مجدد لیست
+                  کپی لیست بازی‌ها
                 </>
               )}
             </Button>
-          </div>
+
+            {enabledMessengers.length > 0 ? (
+              <div className="border-t border-outline-variant pt-4 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
+                  <span className="font-semibold">ارسال مستقیم به {storeName}</span>
+                  {lastSent ? (
+                    <span className="text-accent font-bold">
+                      کپی و باز شد ({lastSent})
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  {enabledMessengers.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      title={
+                        m.supportsPrefill
+                          ? `کپی و ارسال در ${m.label}`
+                          : `کپی لیست و باز کردن ${m.label} (Paste کنید)`
+                      }
+                      onClick={() => handleSendVia(m.key, m.label, m.value)}
+                      className="flex-1 min-w-0 group flex flex-col items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container py-2.5 px-1.5 hover:bg-surface-highest hover:-translate-y-0.5 transition-all cursor-pointer"
+                    >
+                      <span
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white shadow-sm transition-transform group-hover:scale-105"
+                        style={{ backgroundColor: m.badgeColor }}
+                      >
+                        <MessengerIcon messenger={m.key} className="h-4 w-4" />
+                      </span>
+                      <span className="text-[11px] font-bold text-on-surface-variant group-hover:text-on-surface whitespace-nowrap">
+                        {m.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-outline text-center">
+                  با لمس هر پیام‌رسان، لیست خودکار کپی می‌شود.
+                </p>
+              </div>
+            ) : (
+              <p className="border-t border-outline-variant pt-3 text-[11px] text-on-surface-variant leading-relaxed">
+                این فروشگاه هنوز پیام‌رسانی فعال نکرده است؛ لیست کپی‌شده را هنگام مراجعه حضوری نشان دهید.
+              </p>
+            )}
+          </aside>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

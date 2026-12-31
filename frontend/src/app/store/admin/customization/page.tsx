@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Lock, Save, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
+import { MessengerIcon } from "@/components/storefront/messenger-icon";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { apiFetch, translateApiError } from "@/lib/api";
@@ -370,9 +371,11 @@ export default function StoreAdminCustomizationPage() {
                         className="h-4 w-4 accent-[#26BBFF]"
                       />
                       <span
-                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-white shrink-0"
                         style={{ backgroundColor: opt.badgeColor }}
-                      />
+                      >
+                        <MessengerIcon messenger={opt.key} className="h-3.5 w-3.5" />
+                      </span>
                       <span>{opt.label}</span>
                     </label>
 
