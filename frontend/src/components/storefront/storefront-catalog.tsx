@@ -198,7 +198,7 @@ export function StorefrontCatalog({
       {activeHero ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {/* Right (main banner) */}
-          <div className="lg:col-span-9 relative overflow-hidden rounded-md border border-outline-variant bg-surface-low min-h-[340px] sm:min-h-[420px] flex items-end justify-between">
+          <div className="lg:col-span-9 relative overflow-hidden rounded-md border border-outline-variant bg-surface-low min-h-[340px] sm:min-h-[420px] flex flex-col-reverse sm:flex-row sm:items-end sm:justify-between">
             {heroBackdropUrl ? (
               <img
                 src={heroBackdropUrl}
@@ -227,7 +227,7 @@ export function StorefrontCatalog({
               className="absolute inset-0 bg-gradient-to-l from-[#0b0b0e]/90 via-[#0b0b0e]/45 to-transparent"
             />
 
-            <div className="relative z-10 p-6 sm:p-9 max-w-xl">
+            <div className="relative z-10 p-5 sm:p-9 max-w-xl w-full">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span
                   dir="ltr"
@@ -246,9 +246,9 @@ export function StorefrontCatalog({
                 ) : null}
               </div>
 
-              <h1 className="font-display text-3xl sm:text-5xl text-white leading-[1.15]">
+              <h2 className="font-display text-3xl sm:text-5xl text-white leading-[1.15]">
                 {activeHero.title}
-              </h1>
+              </h2>
 
               <p className="mt-3 text-sm sm:text-[15px] text-on-surface/85 leading-relaxed line-clamp-2">
                 {activeHero.description ||
@@ -256,10 +256,10 @@ export function StorefrontCatalog({
                   "موجود در کاتالوگ فروشگاه برای مشاهده جزئیات و افزودن به لیست نصب."}
               </p>
 
-              <div className="mt-6 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+              <div className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                 <Button
                   size="lg"
-                  className="w-full sm:w-auto"
+                  className="w-full sm:w-auto text-xs sm:text-sm whitespace-nowrap"
                   variant={heroLiked ? "secondary" : "primary"}
                   loading={heroLikeMutation.isPending}
                   onClick={() =>
@@ -271,13 +271,13 @@ export function StorefrontCatalog({
                 >
                   {heroLiked ? (
                     <>
-                      <Check className="h-4 w-4 text-accent" />
+                      <Check className="h-4 w-4 text-accent shrink-0" />
                       در لیست من
                     </>
                   ) : (
                     <>
-                      <Bookmark className="h-4 w-4" />
-                      در لیست من
+                      <Bookmark className="h-4 w-4 shrink-0" />
+                      افزودن به لیست
                     </>
                   )}
                 </Button>
@@ -286,7 +286,7 @@ export function StorefrontCatalog({
                   <Button
                     size="lg"
                     variant="secondary"
-                    className="w-full sm:w-auto bg-surface-container/90 backdrop-blur-sm"
+                    className="w-full sm:w-auto text-xs sm:text-sm bg-surface-container/90 backdrop-blur-sm whitespace-nowrap"
                   >
                     معرفی کامل بازی
                   </Button>
@@ -294,10 +294,10 @@ export function StorefrontCatalog({
               </div>
             </div>
 
-            {/* When only a vertical cover exists (no 16:9 screenshot), showcase the uncropped box art on the opposite side */}
+            {/* When only a vertical cover exists (no 16:9 screenshot), showcase the uncropped box art on mobile & desktop */}
             {!heroBackdropUrl && heroCoverUrl ? (
-              <div className="relative z-10 hidden sm:flex items-center self-center pl-8 lg:pl-12 py-6 shrink-0">
-                <div className="w-[180px] lg:w-[210px] aspect-[3/4] rounded-md overflow-hidden border border-white/15 bg-surface-lowest shadow-2xl shadow-black/60">
+              <div className="relative z-10 flex items-center justify-center sm:justify-start self-center pt-6 px-5 sm:pt-0 sm:px-0 sm:pl-8 lg:pl-12 sm:py-6 shrink-0">
+                <div className="w-[156px] sm:w-[180px] lg:w-[210px] aspect-[3/4] rounded-md overflow-hidden border border-white/15 bg-surface-lowest shadow-2xl shadow-black/60">
                   <img
                     src={heroCoverUrl}
                     alt={activeHero.title}
