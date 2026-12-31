@@ -1599,7 +1599,139 @@ pub async fn review_admin_store_request(
 // Keep RoleCode imported cleanly if needed in tests
 pub fn _role_marker(_: RoleCode) {}
 
-// --- Online Subscription Checkout (Zarinpal-ready, Sandbox mode) ---
+// --- Online Subscription Checkout (Zibal IPG v1 + local sandbox fallback) ---
+
+const ZIBAL_REQUEST_URL: &str = "https://gateway.zibal.ir/v1/request";
+const ZIBAL_VERIFY_URL: &str = "https://gateway.zibal.ir/v1/verify";
+
+fn zibal_http_client() -> AppResult<reqwest::Client> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| AppError::Internal(format!("HTTP client init error: {e}")))
+}
+
+#[derive(serde::Deserialize)]
+struct ZibalRequestResp {
+    result: i32,
+    #[serde(default)]
+    message: String,
+    #[serde(rename = "trackId")]
+    track_id: Option<i64>,
+}
+
+#[derive(serde::Deserialize)]
+struct ZibalVerifyResp {
+    result: i32,
+    #[serde(default)]
+    message: String,
+    #[serde(default)]
+    amount: Option<i64>,
+    #[serde(rename = "refNumber")]
+    ref_number: Option<i64>,
+}
+
+async fn zibal_create_track_id(
+    config: &crate::config::AppConfig,
+    amount_toman: i64,
+    order_id_hint: &str,
+    description: &str,
+) -> AppResult<i64> {
+    let amount_rial = amount_toman
+        .checked_mul(10)
+        .ok_or_else(|| AppError::Validation("Payment amount overflow".to_string()))?;
+    if amount_rial < 1000 {
+        return Err(AppError::Validation(
+            "Amount must be at least 1,000 Rials".to_string(),
+        ));
+    }
+
+    let client = zibal_http_client()?;
+    let payload = serde_json::json!({
+        "merchant": config.zibal_merchant,
+        "amount": amount_rial,
+        "callbackUrl": config.zibal_callback_url,
+        "orderId": order_id_hint,
+        "description": description,
+    });
+
+    let resp: ZibalRequestResp = client
+        .post(ZIBAL_REQUEST_URL)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("Zibal request error: {e}")))?
+        .json()
+        .await
+        .map_err(|e| AppError::Internal(format!("Zibal response parse error: {e}")))?;
+
+    if resp.result != 100 {
+        return Err(AppError::Validation(format!(
+            "Zibal request rejected (code {}): {}",
+            resp.result, resp.message
+        )));
+    }
+
+    resp.track_id
+        .ok_or_else(|| AppError::Internal("Zibal did not return trackId".to_string()))
+}
+
+async fn zibal_verify_transaction(
+    config: &crate::config::AppConfig,
+    authority: &str,
+    expected_amount_toman: i64,
+) -> AppResult<String> {
+    let track_id: i64 = authority
+        .parse()
+        .map_err(|_| AppError::Validation("Invalid Zibal trackId".to_string()))?;
+    let expected_rial = expected_amount_toman
+        .checked_mul(10)
+        .ok_or_else(|| AppError::Internal("Expected amount overflow".to_string()))?;
+
+    let client = zibal_http_client()?;
+    let payload = serde_json::json!({
+        "merchant": config.zibal_merchant,
+        "trackId": track_id,
+    });
+
+    let resp: ZibalVerifyResp = client
+        .post(ZIBAL_VERIFY_URL)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("Zibal verify error: {e}")))?
+        .json()
+        .await
+        .map_err(|e| AppError::Internal(format!("Zibal verify parse error: {e}")))?;
+
+    if resp.result != 100 && resp.result != 201 {
+        return Err(AppError::Validation(format!(
+            "Payment verification failed (code {}): {}",
+            resp.result, resp.message
+        )));
+    }
+
+    // Security: strictly validate paid Rial amount matches server-recorded order amount
+    match (resp.result, resp.amount) {
+        (100, Some(paid_rial)) if paid_rial == expected_rial => {}
+        (100, _) => {
+            return Err(AppError::Validation(
+                "Payment amount mismatch detected".to_string(),
+            ));
+        }
+        (201, Some(paid_rial)) if paid_rial != expected_rial => {
+            return Err(AppError::Validation(
+                "Payment amount mismatch detected".to_string(),
+            ));
+        }
+        _ => {}
+    }
+
+    Ok(resp
+        .ref_number
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| format!("ZB-{track_id}")))
+}
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct CheckoutOrderResponse {
@@ -1638,6 +1770,7 @@ fn compute_stacked_expiry(
 
 pub async fn create_checkout_order(
     pool: &PgPool,
+    config: &crate::config::AppConfig,
     actor: &AuthAdmin,
     store_id: i64,
     plan_id: i64,
@@ -1665,7 +1798,23 @@ pub async fn create_checkout_order(
     let sub_status: String = store_row.get("subscription_status");
     let cur_expires: Option<DateTime<Utc>> = store_row.get("subscription_expires_at");
 
-    let authority = format!("SBX-{}", uuid::Uuid::new_v4().simple());
+    let use_zibal = !config.zibal_merchant.is_empty();
+    let (gateway, authority, checkout_url) = if use_zibal {
+        let hint = format!("store-{store_id}-plan-{plan_id}-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+        let desc = format!("تمدید اشتراک {plan_name_fa} - {store_name_fa}");
+        let track_id = zibal_create_track_id(config, amount_toman, &hint, &desc).await?;
+        let auth = track_id.to_string();
+        (
+            "zibal".to_string(),
+            auth.clone(),
+            format!("https://gateway.zibal.ir/start/{track_id}"),
+        )
+    } else {
+        let auth = format!("SBX-{}", uuid::Uuid::new_v4().simple());
+        let url = format!("/store/admin/billing/pay?authority={auth}");
+        ("zibal_sandbox".to_string(), auth, url)
+    };
+
     let now = Utc::now();
     let new_expires = compute_stacked_expiry(&sub_status, cur_expires, duration_days, now);
 
@@ -1674,7 +1823,7 @@ pub async fn create_checkout_order(
         INSERT INTO subscription_payment_orders (
             store_id, plan_id, initiated_by_admin_id, amount_toman, duration_days, gateway, authority, status
         )
-        VALUES ($1, $2, $3, $4, $5, 'zarinpal_sandbox', $6, 'pending')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
         RETURNING id
         "#,
     )
@@ -1683,13 +1832,14 @@ pub async fn create_checkout_order(
     .bind(actor.admin_id)
     .bind(amount_toman)
     .bind(duration_days)
+    .bind(&gateway)
     .bind(&authority)
     .fetch_one(pool)
     .await?;
 
     Ok(CheckoutOrderResponse {
         order_id,
-        checkout_url: format!("/store/admin/billing/pay?authority={authority}"),
+        checkout_url,
         authority,
         store_id,
         store_name_fa,
@@ -1697,7 +1847,7 @@ pub async fn create_checkout_order(
         plan_name_fa,
         amount_toman,
         duration_days,
-        gateway: "zarinpal_sandbox".to_string(),
+        gateway,
         status: "pending".to_string(),
         ref_id: None,
         current_expires_at: cur_expires,
@@ -1759,6 +1909,7 @@ pub async fn get_checkout_order(
 
 pub async fn verify_checkout_order(
     pool: &PgPool,
+    config: &crate::config::AppConfig,
     redis: &RedisService,
     actor: &AuthAdmin,
     store_id: i64,
@@ -1771,6 +1922,49 @@ pub async fn verify_checkout_order(
             "action must be 'pay' or 'cancel'".to_string(),
         ));
     }
+
+    // Look up order metadata before opening write transaction so external HTTP verify
+    // never holds a PostgreSQL row lock while waiting on Zibal.
+    let pre_row = sqlx::query(
+        "SELECT id, gateway, status, amount_toman FROM subscription_payment_orders WHERE authority = $1 AND store_id = $2",
+    )
+    .bind(auth_clean)
+    .bind(store_id)
+    .fetch_optional(pool)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    let pre_status: String = pre_row.get("status");
+    let pre_gateway: String = pre_row.get("gateway");
+    let pre_amount_toman: i64 = pre_row.get("amount_toman");
+
+    if pre_status == "paid" {
+        return get_checkout_order(pool, store_id, auth_clean).await;
+    }
+    if pre_status != "pending" {
+        return Err(AppError::Validation(
+            "This payment order is no longer pending".to_string(),
+        ));
+    }
+
+    // If action is pay, verify externally BEFORE acquiring DB write lock.
+    // Security: NEVER allow local sandbox bypass when gateway is real Zibal or when
+    // ZIBAL_MERCHANT is configured in production.
+    let verified_ref_id = if action == "pay" {
+        if pre_gateway == "zibal" {
+            Some(zibal_verify_transaction(config, auth_clean, pre_amount_toman).await?)
+        } else {
+            if config.app_env == "prod" && !config.zibal_merchant.is_empty() {
+                return Err(AppError::Forbidden);
+            }
+            Some(format!(
+                "SBX-{}",
+                &uuid::Uuid::new_v4().simple().to_string()[..10].to_uppercase()
+            ))
+        }
+    } else {
+        None
+    };
 
     let mut tx = pool.begin().await?;
 
@@ -1829,8 +2023,8 @@ pub async fn verify_checkout_order(
     let now = Utc::now();
     let new_expires = compute_stacked_expiry(&prev_status, prev_expires, duration_days, now);
     let new_starts = prev_starts.unwrap_or(now);
-    let ref_id = format!("ZP-{}", &uuid::Uuid::new_v4().simple().to_string()[..10].to_uppercase());
-    let idem_key = format!("order:{auth_clean}");
+    let ref_id = verified_ref_id.ok_or_else(|| AppError::Internal("Missing ref_id".to_string()))?;
+    let idem_key = format!("zibal:{auth_clean}");
 
     sqlx::query(
         "UPDATE subscription_payment_orders SET status = 'paid', ref_id = $1, paid_at = $2 WHERE id = $3",

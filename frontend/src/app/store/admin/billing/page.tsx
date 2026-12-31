@@ -72,7 +72,11 @@ export default function StoreAdminBillingPage() {
       });
     },
     onSuccess: (order) => {
-      router.push(order.checkout_url);
+      if (order.checkout_url.startsWith("http")) {
+        window.location.href = order.checkout_url;
+      } else {
+        router.push(order.checkout_url);
+      }
     },
     onError: (err) => {
       setSelectedPlanId(null);

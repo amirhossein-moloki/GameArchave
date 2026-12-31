@@ -704,7 +704,14 @@ pub async fn store_billing_checkout(
 ) -> AppResult<Json<store::CheckoutOrderResponse>> {
     let (auth, store_id) = require_store_owner(&state, &jar).await?;
     verify_admin_csrf_header(&auth, &headers)?;
-    let order = store::create_checkout_order(&state.pool, &auth, store_id, payload.plan_id).await?;
+    let order = store::create_checkout_order(
+        &state.pool,
+        &state.config,
+        &auth,
+        store_id,
+        payload.plan_id,
+    )
+    .await?;
     Ok(Json(order))
 }
 
@@ -734,6 +741,7 @@ pub async fn store_billing_verify(
     verify_admin_csrf_header(&auth, &headers)?;
     let order = store::verify_checkout_order(
         &state.pool,
+        &state.config,
         &state.redis,
         &auth,
         store_id,

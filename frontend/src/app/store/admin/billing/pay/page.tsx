@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch, translateApiError } from "@/lib/api";
 import { formatJalaliDate, formatNumber, formatToman } from "@/lib/format";
@@ -35,9 +35,13 @@ interface CheckoutOrderResponse {
 
 function PayContent() {
   const params = useSearchParams();
-  const authority = params.get("authority") ?? "";
+  // Support both internal sandbox (?authority=SBX-...) and Zibal callback (?trackId=...&success=1)
+  const zibalTrackId = params.get("trackId") ?? "";
+  const zibalSuccess = params.get("success");
+  const authority = zibalTrackId || (params.get("authority") ?? "");
   const queryClient = useQueryClient();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const autoVerifiedRef = useRef(false);
 
   const { data: order, isLoading } = useQuery({
     queryKey: ["billing-order", authority],
@@ -64,6 +68,21 @@ function PayContent() {
     },
     onError: (err) => setErrorMsg(translateApiError(err)),
   });
+
+  // Automatically verify Zibal callback server-side when returning from gateway.zibal.ir
+  useEffect(() => {
+    if (
+      !zibalTrackId ||
+      !order ||
+      order.gateway !== "zibal" ||
+      order.status !== "pending" ||
+      autoVerifiedRef.current
+    ) {
+      return;
+    }
+    autoVerifiedRef.current = true;
+    verifyMutation.mutate(zibalSuccess === "1" ? "pay" : "cancel");
+  }, [zibalTrackId, zibalSuccess, order, verifyMutation]);
 
   if (!authority) {
     return (
@@ -120,7 +139,9 @@ function PayContent() {
           </div>
 
           <span className="rounded bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 text-[10px] font-bold text-amber-300">
-            حالت آزمایشی (Sandbox)
+            {order.gateway === "zibal"
+              ? "درگاه امن زیبال (Zibal)"
+              : "حالت آزمایشی (Sandbox)"}
           </span>
         </div>
 
@@ -207,7 +228,7 @@ function PayContent() {
           <div className="flex flex-col gap-3">
             <p className="text-[11px] text-on-surface-variant leading-relaxed flex items-start gap-1.5">
               <ShieldCheck className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-              این صفحه فعلاً در حالت تست (Sandbox) اجرا می‌شود تا جریان جمع شدن خودکار روزهای اشتراک را آزمایش کنید. پس از ثبت `ZARINPAL_MERCHANT_ID`، به درگاه شاپرک متصل می‌شود.
+              این صفحه فعلاً در حالت تست (Sandbox) اجرا می‌شود تا جریان جمع شدن خودکار روزهای اشتراک را آزمایش کنید. پس از ثبت `ZIBAL_MERCHANT` در تنظیمات سرور، مستقیماً به درگاه زیبال (`gateway.zibal.ir`) متصل می‌شود.
             </p>
             <Button
               size="lg"
@@ -216,7 +237,9 @@ function PayContent() {
               onClick={() => verifyMutation.mutate("pay")}
             >
               <CheckCircle2 className="h-4 w-4" />
-              پرداخت موفق و فعال‌سازی آنی
+              {order.gateway === "zibal"
+                ? "بررسی و تأیید پرداخت از زیبال"
+                : "پرداخت موفق و فعال‌سازی آنی"}
             </Button>
             <Button
               variant="secondary"

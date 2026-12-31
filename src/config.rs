@@ -29,6 +29,8 @@ pub struct AppConfig {
     pub smtp_username: String,
     pub smtp_password: String,
     pub smtp_from_email: String,
+    pub zibal_merchant: String,
+    pub zibal_callback_url: String,
     pub seed_demo: bool,
 }
 
@@ -74,6 +76,14 @@ impl AppConfig {
             smtp_password: env::var("SMTP_PASSWORD").unwrap_or_default(),
             smtp_from_email: env::var("SMTP_FROM_EMAIL")
                 .unwrap_or_else(|_| "noreply@phonepro.local".to_string()),
+            zibal_merchant: env::var("ZIBAL_MERCHANT")
+                .unwrap_or_default()
+                .trim()
+                .to_string(),
+            zibal_callback_url: env::var("ZIBAL_CALLBACK_URL")
+                .unwrap_or_else(|_| "http://localhost:8095/store/admin/billing/pay".to_string())
+                .trim()
+                .to_string(),
             seed_demo: env_bool("SEED_DEMO", false),
         }
     }
