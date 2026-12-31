@@ -373,6 +373,39 @@ paths:
       responses:
         "200": { description: Password reset }
         "400": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/onboarding:
+    post:
+      summary: Self-serve 7-day free trial store creation for a store_owner with no store yet
+      security:
+        - AdminCookie: []
+        - CsrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [store_name, phone]
+              properties:
+                store_name: { type: string, minLength: 1, maxLength: 120 }
+                phone: { type: string, maxLength: 32 }
+      responses:
+        "201":
+          description: Trial store created and linked to the authenticated account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, slug, name_fa, subscription_expires_at]
+                properties:
+                  id: { type: integer }
+                  slug: { type: string }
+                  name_fa: { type: string }
+                  subscription_expires_at: { type: string, format: date-time }
+        "400": { description: Validation error }
+        "401": { description: Unauthorized }
+        "403": { description: Forbidden (not a store_owner) }
+        "409": { description: Store already exists for this account }
   /api/store/dashboard:
     get:
       summary: Store Owner dashboard (allowed read-only when expired)

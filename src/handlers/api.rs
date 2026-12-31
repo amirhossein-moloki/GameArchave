@@ -2120,3 +2120,149 @@ pub async fn admin_update_settings(
     settings::update_settings(&state.pool, &state.redis, &admin, &updates).await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
+
+#[derive(Deserialize)]
+pub struct StoreOnboardingPayload {
+    pub store_name: String,
+    pub phone: String,
+}
+
+#[derive(Serialize)]
+pub struct StoreOnboardingResponse {
+    pub id: i64,
+    pub slug: String,
+    pub name_fa: String,
+    pub subscription_expires_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Self-serve onboarding: creates a 7-day free trial store for a store_owner with no store yet.
+pub async fn store_onboarding(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<StoreOnboardingPayload>,
+) -> AppResult<(StatusCode, Json<StoreOnboardingResponse>)> {
+    let admin = require_authenticated(&state, &jar).await?;
+    verify_admin_csrf_header(&admin, &headers)?;
+
+    if admin.role != RoleCode::StoreOwner {
+        return Err(AppError::Forbidden);
+    }
+    if admin.store_id.is_some() {
+        return Err(AppError::Conflict("Store already created for this account".to_string()));
+    }
+
+    let store_name = payload.store_name.trim();
+    if store_name.is_empty() || store_name.chars().count() > 120 {
+        return Err(AppError::Validation("Store name must be between 1 and 120 characters".to_string()));
+    }
+    let phone = payload.phone.trim();
+    let phone_digits = phone.chars().filter(|c| c.is_ascii_digit()).count();
+    if phone_digits < 8 || phone.len() > 32 {
+        return Err(AppError::Validation("Valid phone number is required".to_string()));
+    }
+
+    let email = admin.email.clone().unwrap_or_else(|| format!("{}@local", admin.username));
+    let raw_prefix: String = email
+        .split('@')
+        .next()
+        .unwrap_or("store")
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .take(18)
+        .collect();
+    let base_slug = if raw_prefix.len() >= 3 { raw_prefix } else { "store".to_string() };
+    let suffix: String = crate::auth::generate_token()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .map(|c| c.to_ascii_lowercase())
+        .take(6)
+        .collect();
+    let slug = format!("{base_slug}-{suffix}");
+
+    let now = chrono::Utc::now();
+    let expires_at = now + chrono::Duration::days(7);
+
+    let mut tx = state.pool.begin().await?;
+
+    let plan_id: Option<i64> = sqlx::query_scalar(
+        "SELECT id FROM subscription_plans WHERE is_active = TRUE ORDER BY price_toman ASC, id ASC LIMIT 1",
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let store_id: i64 = sqlx::query_scalar(
+        r#"
+        INSERT INTO stores (
+            slug, name_fa, name_en, is_active, current_plan_id,
+            subscription_status, subscription_starts_at, subscription_expires_at,
+            created_at, updated_at
+        )
+        VALUES ($1, $2, $3, TRUE, $4, 'active', $5, $6, $5, $5)
+        RETURNING id
+        "#,
+    )
+    .bind(&slug)
+    .bind(store_name)
+    .bind(&slug)
+    .bind(plan_id)
+    .bind(now)
+    .bind(expires_at)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    sqlx::query("INSERT INTO store_customizations (store_id, updated_at) VALUES ($1, NOW())")
+        .bind(store_id)
+        .execute(&mut *tx)
+        .await?;
+
+    let updated_rows = sqlx::query(
+        "UPDATE administrators SET store_id = $1, updated_at = NOW() WHERE id = $2 AND store_id IS NULL",
+    )
+    .bind(store_id)
+    .bind(admin.admin_id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+
+    if updated_rows == 0 {
+        return Err(AppError::Conflict("Store already created for this account".to_string()));
+    }
+
+    sqlx::query(
+        r#"
+        INSERT INTO store_requests (store_name, owner_name, phone, email, city, note, status)
+        VALUES ($1, $2, $3, $4, '', 'Auto-provisioned 7-day free trial via Gmail OTP', 'approved')
+        "#,
+    )
+    .bind(store_name)
+    .bind(&admin.username)
+    .bind(phone)
+    .bind(&email)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+
+    activity::log_action(
+        &state.pool,
+        Some(admin.admin_id),
+        "store_trial_onboarding",
+        "store",
+        &store_id.to_string(),
+        "ok",
+        &format!("Self-serve 7-day trial store '{slug}' created by {email}"),
+    )
+    .await;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(StoreOnboardingResponse {
+            id: store_id,
+            slug,
+            name_fa: store_name.to_string(),
+            subscription_expires_at: expires_at,
+        }),
+    ))
+}

@@ -199,6 +199,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/auth/email-otp/request", post(api::email_otp_request))
         .route("/api/auth/email-otp/verify", post(api::email_otp_verify))
         // Store Owner Panel (/api/store/*)
+        .route("/api/store/onboarding", post(api::store_onboarding))
         .route("/api/store/dashboard", get(api::store_dashboard))
         .route("/api/store/billing", get(api::store_billing))
         .route(

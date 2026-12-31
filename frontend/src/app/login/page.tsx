@@ -45,7 +45,7 @@ export default function LoginPage() {
       if (session.store_id) {
         router.replace("/store/admin");
       } else {
-        router.replace("/request");
+        router.replace("/store/setup");
       }
     } else {
       router.replace("/admin");

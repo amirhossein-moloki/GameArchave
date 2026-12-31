@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/admin/:path*", headers: noindex },
       { source: "/store/admin/:path*", headers: noindex },
+      { source: "/store/setup", headers: noindex },
       { source: "/login", headers: noindex },
       { source: "/forgot-password", headers: noindex },
       { source: "/reset-password", headers: noindex },
