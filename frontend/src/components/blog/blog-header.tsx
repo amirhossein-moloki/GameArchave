@@ -31,7 +31,7 @@ export function BlogHeader() {
     <header className="sticky top-0 z-40 bg-surface-low/95 backdrop-blur-md border-b border-outline-variant">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6 min-w-0">
-          <Link href="/mag" className="shrink-0">
+          <Link href="/" className="shrink-0">
             <BrandLogo subtitle="مجله و وبلاگ بازی" compact />
           </Link>
 

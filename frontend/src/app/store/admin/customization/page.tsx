@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { apiFetch, translateApiError } from "@/lib/api";
 import { mediaUrl } from "@/lib/format";
+import { MESSENGER_OPTIONS, type MessengerKey } from "@/lib/messengers";
 import type {
   StoreCustomization,
   StoreCustomizationResponse,
@@ -20,7 +21,12 @@ export default function StoreAdminCustomizationPage() {
   const [primaryColor, setPrimaryColor] = useState("#0068cc");
   const [accentColor, setAccentColor] = useState("#26bbff");
   const [instagram, setInstagram] = useState("");
-  const [telegram, setTelegram] = useState("");
+  const [messengers, setMessengers] = useState<Record<MessengerKey, { value: string; enabled: boolean }>>({
+    whatsapp: { value: "", enabled: false },
+    telegram: { value: "", enabled: false },
+    bale: { value: "", enabled: false },
+    rubika: { value: "", enabled: false },
+  });
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -45,13 +51,36 @@ export default function StoreAdminCustomizationPage() {
     setHeroSubtitle(c.hero_subtitle_fa ?? "");
     setPrimaryColor(c.primary_color || "#0068cc");
     setAccentColor(c.accent_color || "#26bbff");
-    setInstagram(String(c.social_links?.instagram ?? ""));
-    setTelegram(String(c.social_links?.telegram ?? ""));
+    const links = c.social_links ?? {};
+    setInstagram(String(links.instagram ?? ""));
+    setMessengers({
+      whatsapp: {
+        value: String(links.whatsapp ?? ""),
+        enabled: links.whatsapp_enabled === "true" || (links.whatsapp_enabled === undefined && Boolean(links.whatsapp)),
+      },
+      telegram: {
+        value: String(links.telegram ?? ""),
+        enabled: links.telegram_enabled === "true" || (links.telegram_enabled === undefined && Boolean(links.telegram)),
+      },
+      bale: {
+        value: String(links.bale ?? ""),
+        enabled: links.bale_enabled === "true" || (links.bale_enabled === undefined && Boolean(links.bale)),
+      },
+      rubika: {
+        value: String(links.rubika ?? ""),
+        enabled: links.rubika_enabled === "true" || (links.rubika_enabled === undefined && Boolean(links.rubika)),
+      },
+    });
   }, [data]);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      apiFetch<StoreCustomization>("/api/store/customization", {
+    mutationFn: () => {
+      const social_links: Record<string, string> = { instagram };
+      for (const opt of MESSENGER_OPTIONS) {
+        social_links[opt.key] = messengers[opt.key].value.trim();
+        social_links[`${opt.key}_enabled`] = messengers[opt.key].enabled ? "true" : "false";
+      }
+      return apiFetch<StoreCustomization>("/api/store/customization", {
         method: "PUT",
         body: {
           hero_title_fa: heroTitle,
@@ -62,10 +91,11 @@ export default function StoreAdminCustomizationPage() {
           accent_color: data?.entitlements.allow_theme_colors
             ? accentColor
             : undefined,
-          social_links: { instagram, telegram },
+          social_links,
         },
         csrf: "admin",
-      }),
+      });
+    },
     onSuccess: () => {
       setErrorMsg(null);
       setSavedNotice("تغییرات ظاهر فروشگاه با موفقیت ذخیره شد.");
@@ -308,12 +338,66 @@ export default function StoreAdminCustomizationPage() {
             </div>
           </div>
 
-          {/* Social Links */}
+          {/* Social Links & Order Messengers */}
           <div className="rounded-md bg-surface-low border border-outline-variant p-6 flex flex-col gap-4">
-            <h2 className="text-base font-extrabold text-on-surface">
-              لینک شبکه‌های اجتماعی
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <h2 className="text-base font-extrabold text-on-surface">
+                پیام‌رسان‌های دریافت لیست سفارش مشتری
+              </h2>
+              <p className="mt-1 text-xs text-on-surface-variant">
+                مشخص کنید کدام پیام‌رسان‌ها در صفحه «لیست من» برای مشتریان نمایش داده شوند.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {MESSENGER_OPTIONS.map((opt) => {
+                const entry = messengers[opt.key];
+                return (
+                  <div
+                    key={opt.key}
+                    className="rounded-lg border border-outline-variant bg-surface-lowest p-3.5 flex flex-col sm:flex-row sm:items-end gap-3"
+                  >
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-on-surface shrink-0 sm:pb-2.5 cursor-pointer select-none min-w-28">
+                      <input
+                        type="checkbox"
+                        checked={entry.enabled}
+                        onChange={(e) =>
+                          setMessengers((prev) => ({
+                            ...prev,
+                            [opt.key]: { ...prev[opt.key], enabled: e.target.checked },
+                          }))
+                        }
+                        className="h-4 w-4 accent-[#26BBFF]"
+                      />
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: opt.badgeColor }}
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+
+                    <div className="flex-1">
+                      <Input
+                        label={`شماره یا آیدی ${opt.label}`}
+                        htmlFor={`messenger-${opt.key}`}
+                        dir="ltr"
+                        value={entry.value}
+                        disabled={!entry.enabled}
+                        onChange={(e) =>
+                          setMessengers((prev) => ({
+                            ...prev,
+                            [opt.key]: { ...prev[opt.key], value: e.target.value },
+                          }))
+                        }
+                        placeholder={opt.placeholder}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-outline-variant">
               <Input
                 label="آیدی اینستاگرام"
                 htmlFor="social-ig"
@@ -321,14 +405,6 @@ export default function StoreAdminCustomizationPage() {
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
                 placeholder="@your_store"
-              />
-              <Input
-                label="کانال تلگرام یا واتساپ"
-                htmlFor="social-tg"
-                dir="ltr"
-                value={telegram}
-                onChange={(e) => setTelegram(e.target.value)}
-                placeholder="t.me/your_store"
               />
             </div>
           </div>

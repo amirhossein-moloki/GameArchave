@@ -19,6 +19,10 @@ export default async function StoreListPage({
   if (!storeInfo) return null;
 
   return (
-    <InstallListView storeSlug={storeInfo.slug} storeName={storeInfo.name_fa} />
+    <InstallListView
+      storeSlug={storeInfo.slug}
+      storeName={storeInfo.name_fa}
+      socialLinks={storeInfo.customization.social_links}
+    />
   );
 }
