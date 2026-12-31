@@ -6,6 +6,75 @@ interface ArticleContentProps {
   blocks?: BlogContentBlock[] | null;
 }
 
+function renderMarkdownIfNeeded(raw: string): string {
+  // Django ContentNormalizationMixin normalizes stored HTML into Markdown via markdownify
+  const hasHtmlBlocks = /<(p|h[1-6]|ul|ol|div|blockquote)\b/i.test(raw);
+  if (hasHtmlBlocks) return raw;
+
+  const lines = raw.split(/\r?\n/);
+  const out: string[] = [];
+  let inList = false;
+
+  const inline = (s: string) =>
+    s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+      continue;
+    }
+    if (trimmed.startsWith("### ")) {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+      out.push(`<h3>${inline(trimmed.slice(4))}</h3>`);
+    } else if (trimmed.startsWith("## ")) {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+      out.push(`<h2>${inline(trimmed.slice(3))}</h2>`);
+    } else if (trimmed.startsWith("# ")) {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+      out.push(`<h2>${inline(trimmed.slice(2))}</h2>`);
+    } else if (/^[-*]\s+/.test(trimmed)) {
+      if (!inList) {
+        out.push("<ul>");
+        inList = true;
+      }
+      out.push(`<li>${inline(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
+    } else if (trimmed.startsWith("> ")) {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+      out.push(`<blockquote>${inline(trimmed.slice(2))}</blockquote>`);
+    } else {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+      out.push(`<p>${inline(trimmed)}</p>`);
+    }
+  }
+  if (inList) out.push("</ul>");
+  return out.join("\n");
+}
+
 function sanitizeBasicHtml(html: string): string {
   return html
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
@@ -166,7 +235,9 @@ export function ArticleContent({ content, blocks }: ArticleContentProps) {
       ) : content ? (
         <div
           className="text-[15px] leading-[1.95] text-on-surface/90 space-y-4 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:text-on-surface [&_h2]:pt-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-on-surface [&_h3]:pt-3 [&_a]:text-accent [&_a]:underline [&_img]:rounded-md [&_img]:border [&_img]:border-outline-variant [&_img]:my-4 [&_blockquote]:border-r-4 [&_blockquote]:border-accent [&_blockquote]:bg-surface-low [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-l [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6"
-          dangerouslySetInnerHTML={{ __html: sanitizeBasicHtml(content) }}
+          dangerouslySetInnerHTML={{
+            __html: sanitizeBasicHtml(renderMarkdownIfNeeded(content)),
+          }}
         />
       ) : (
         <p className="text-sm text-on-surface-variant">
