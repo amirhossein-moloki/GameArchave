@@ -8,48 +8,95 @@ interface ArticleContentProps {
 
 function renderMarkdownIfNeeded(raw: string): string {
   // Django ContentNormalizationMixin normalizes stored HTML into Markdown via markdownify
-  const hasHtmlBlocks = /<(p|h[1-6]|ul|ol|div|blockquote)\b/i.test(raw);
+  const hasHtmlBlocks = /<(p|h[1-6]|ul|ol|div|blockquote|table)\b/i.test(raw);
   if (hasHtmlBlocks) return raw;
 
   const lines = raw.split(/\r?\n/);
   const out: string[] = [];
   let inList = false;
+  let tableRows: string[][] = [];
+
+  const escapeHtml = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   const inline = (s: string) =>
-    s
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
+    escapeHtml(s)
+      .replace(
+        /!\[([^\]]*)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g,
+        '<img src="$2" alt="$1" loading="lazy" />',
+      )
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/\*([^*]+)\*/g, "<em>$1</em>")
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
+      .replace(
+        /\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)/g,
+        '<a href="$2">$1</a>',
+      );
+
+  const flushList = () => {
+    if (inList) {
+      out.push("</ul>");
+      inList = false;
+    }
+  };
+
+  const flushTable = () => {
+    if (tableRows.length === 0) return;
+    const [head, ...body] = tableRows;
+    const thead = `<thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead>`;
+    const tbody = body.length
+      ? `<tbody>${body
+          .map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`)
+          .join("")}</tbody>`
+      : "";
+    out.push(`<div class="overflow-x-auto"><table>${thead}${tbody}</table></div>`);
+    tableRows = [];
+  };
 
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
+      flushList();
+      flushTable();
       continue;
     }
-    if (trimmed.startsWith("### ")) {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
+
+    // Markdown table row
+    if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+      flushList();
+      const cells = trimmed
+        .slice(1, -1)
+        .split("|")
+        .map((c) => c.trim());
+      if (cells.every((c) => /^:?-+:?$/.test(c))) {
+        continue; // separator row
       }
+      tableRows.push(cells);
+      continue;
+    }
+    flushTable();
+
+    // Standalone image line
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(((?:https?:\/\/|\/)[^)\s]+)\)$/);
+    if (imgMatch) {
+      flushList();
+      const alt = escapeHtml(imgMatch[1]);
+      const src = escapeHtml(imgMatch[2]);
+      out.push(
+        `<figure><img src="${src}" alt="${alt}" loading="lazy" />${
+          alt ? `<figcaption>${alt}</figcaption>` : ""
+        }</figure>`,
+      );
+      continue;
+    }
+
+    if (trimmed.startsWith("### ")) {
+      flushList();
       out.push(`<h3>${inline(trimmed.slice(4))}</h3>`);
     } else if (trimmed.startsWith("## ")) {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
+      flushList();
       out.push(`<h2>${inline(trimmed.slice(3))}</h2>`);
     } else if (trimmed.startsWith("# ")) {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
+      flushList();
       out.push(`<h2>${inline(trimmed.slice(2))}</h2>`);
     } else if (/^[-*]\s+/.test(trimmed)) {
       if (!inList) {
@@ -58,20 +105,15 @@ function renderMarkdownIfNeeded(raw: string): string {
       }
       out.push(`<li>${inline(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
     } else if (trimmed.startsWith("> ")) {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
+      flushList();
       out.push(`<blockquote>${inline(trimmed.slice(2))}</blockquote>`);
     } else {
-      if (inList) {
-        out.push("</ul>");
-        inList = false;
-      }
+      flushList();
       out.push(`<p>${inline(trimmed)}</p>`);
     }
   }
-  if (inList) out.push("</ul>");
+  flushList();
+  flushTable();
   return out.join("\n");
 }
 
@@ -234,7 +276,7 @@ export function ArticleContent({ content, blocks }: ArticleContentProps) {
         </div>
       ) : content ? (
         <div
-          className="text-[15px] leading-[1.95] text-on-surface/90 space-y-4 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:text-on-surface [&_h2]:pt-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-on-surface [&_h3]:pt-3 [&_a]:text-accent [&_a]:underline [&_img]:rounded-md [&_img]:border [&_img]:border-outline-variant [&_img]:my-4 [&_blockquote]:border-r-4 [&_blockquote]:border-accent [&_blockquote]:bg-surface-low [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-l [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6"
+          className="text-[15px] leading-[1.95] text-on-surface/90 space-y-5 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:text-on-surface [&_h2]:pt-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-on-surface [&_h3]:pt-3 [&_a]:text-accent [&_a]:underline [&_figure]:my-4 [&_img]:w-full [&_img]:rounded-md [&_img]:border [&_img]:border-outline-variant [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-on-surface-variant [&_blockquote]:border-r-4 [&_blockquote]:border-accent [&_blockquote]:bg-surface-low [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-l [&_ul]:list-disc [&_ul]:pr-6 [&_ol]:list-decimal [&_ol]:pr-6 [&_table]:w-full [&_table]:text-right [&_table]:text-xs [&_table]:rounded-md [&_table]:overflow-hidden [&_table]:border [&_table]:border-outline-variant [&_table]:bg-surface-low [&_thead]:bg-surface-container [&_th]:py-3 [&_th]:px-4 [&_th]:font-extrabold [&_th]:text-on-surface [&_th]:border-b [&_th]:border-outline-variant [&_td]:py-3 [&_td]:px-4 [&_td]:text-on-surface-variant [&_td]:border-b [&_td]:border-outline-variant/60"
           dangerouslySetInnerHTML={{
             __html: sanitizeBasicHtml(renderMarkdownIfNeeded(content)),
           }}
