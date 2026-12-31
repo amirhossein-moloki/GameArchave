@@ -84,6 +84,9 @@ export default async function LandingPage() {
               <a href="#request" className="hover:text-on-surface transition-colors">
                 ثبت درخواست
               </a>
+              <Link href="/mag" className="hover:text-accent transition-colors text-accent/90">
+                مجله بازی
+              </Link>
             </nav>
           </div>
 
