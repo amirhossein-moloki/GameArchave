@@ -7,6 +7,17 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      { source: "/admin/:path*", headers: noindex },
+      { source: "/store/admin/:path*", headers: noindex },
+      { source: "/login", headers: noindex },
+      { source: "/forgot-password", headers: noindex },
+      { source: "/reset-password", headers: noindex },
+      { source: "/:store/list", headers: noindex },
+    ];
+  },
   async rewrites() {
     if (process.env.NODE_ENV !== "development") return [];
     return [

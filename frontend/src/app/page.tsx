@@ -17,6 +17,11 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { mediaUrl } from "@/lib/format";
+import {
+  brandOrganizationJsonLd,
+  brandSoftwareAppJsonLd,
+  brandWebSiteJsonLd,
+} from "@/lib/seo";
 import type { PaginatedGamesResponse, SubscriptionPlan } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -64,9 +69,21 @@ const FEATURES = [
 
 export default async function LandingPage() {
   const { plans, sampleGames } = await loadLandingData();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      brandOrganizationJsonLd(),
+      brandWebSiteJsonLd(),
+      brandSoftwareAppJsonLd(),
+    ],
+  };
 
   return (
     <div className="min-h-screen bg-background text-on-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       {/* Header matching Stitch _4 */}
       <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-low">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -361,7 +378,7 @@ export default async function LandingPage() {
           <div>
             <BrandLogo compact />
             <p className="mt-3 text-on-surface-variant leading-relaxed">
-              پلتفرم ساخت ویترین آنلاین بازی‌های پلی‌استیشن ۴ و ۵ برای فروشگاه‌ها و گیم‌نت‌ها.
+              پلتفرم گیم‌رک (GameRack) برای ساخت ویترین آنلاین بازی‌های پلی‌استیشن ۴ و ۵ در فروشگاه‌ها و گیم‌نت‌ها.
             </p>
           </div>
           <div>

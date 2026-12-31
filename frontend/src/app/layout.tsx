@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lalezar, Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/providers";
+import { BRAND, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const vazirmatn = Vazirmatn({
@@ -19,9 +20,43 @@ const lalezar = Lalezar({
 });
 
 export const metadata: Metadata = {
-  title: "گیم‌رک — کاتالوگ آنلاین اختصاصی برای فروشگاه بازی شما",
-  description:
-    "ویترین دیجیتال بازی‌های PS4 و PS5 برای فروشگاه‌های بازی؛ معرفی حرفه‌ای، فیلتر سریع و لیست آماده برای نصب مشتری.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: BRAND.defaultTitle,
+    template: `%s | ${BRAND.nameFa} (${BRAND.nameEn})`,
+  },
+  description: BRAND.defaultDescription,
+  applicationName: `${BRAND.nameEn} | ${BRAND.nameFa}`,
+  keywords: [
+    BRAND.nameFa,
+    BRAND.nameFaSpaced,
+    BRAND.nameEn,
+    "ویترین بازی",
+    "کاتالوگ PS4",
+    "کاتالوگ PS5",
+    "فروشگاه بازی",
+    "گیم‌نت",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "fa_IR",
+    url: SITE_URL,
+    siteName: `${BRAND.nameFa} (${BRAND.nameEn})`,
+    title: BRAND.defaultTitle,
+    description: BRAND.defaultDescription,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: BRAND.defaultTitle,
+    description: BRAND.defaultDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

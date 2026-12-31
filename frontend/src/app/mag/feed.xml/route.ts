@@ -1,11 +1,7 @@
 import { fetchBlogArticles } from "@/lib/blog-api";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gamerack.ir").replace(
-  /\/+$/,
-  "",
-);
 
 function escapeXml(value: string): string {
   return value

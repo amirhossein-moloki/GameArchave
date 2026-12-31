@@ -1,9 +1,21 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { StorefrontCatalog } from "@/components/storefront/storefront-catalog";
 import { fetchStoreServer, loadStoreInfo } from "@/lib/store-server";
 import type { PaginatedGamesResponse, StoreCompanySummary } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ store: string }>;
+}): Promise<Metadata> {
+  const { store: storeSlug } = await params;
+  return {
+    alternates: { canonical: `/${encodeURIComponent(storeSlug)}` },
+  };
+}
 
 export default async function StorePage({
   params,

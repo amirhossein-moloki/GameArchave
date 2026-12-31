@@ -1,7 +1,15 @@
 import { ArrowRight, CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { StoreRequestForm } from "@/components/landing/store-request-form";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { BRAND } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: "ثبت درخواست راه‌اندازی فروشگاه",
+  description: `درخواست راه‌اندازی ویترین دیجیتال بازی‌های PS4 و PS5 برای فروشگاه یا گیم‌نت شما در پلتفرم ${BRAND.nameFa} (${BRAND.nameEn}).`,
+  alternates: { canonical: "/request" },
+};
 
 export default function RequestStorePage() {
   return (

@@ -1,17 +1,30 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gamerack.ir").replace(
-  /\/+$/,
-  "",
-);
+import { SITE_URL } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
+  const disallow = [
+    "/admin",
+    "/store/admin",
+    "/api/",
+    "/blog/api/",
+    "/mag/search",
+    "/login",
+    "/forgot-password",
+    "/reset-password",
+    "/*/list",
+  ];
+
   return {
     rules: [
       {
         userAgent: "*",
         allow: ["/", "/mag/"],
-        disallow: ["/admin", "/store/admin", "/api/", "/mag/search", "/login"],
+        disallow,
+      },
+      {
+        userAgent: ["OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"],
+        allow: ["/", "/mag/"],
+        disallow,
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

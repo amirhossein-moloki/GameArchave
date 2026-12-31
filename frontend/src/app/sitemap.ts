@@ -4,13 +4,9 @@ import {
   fetchBlogCategories,
   fetchBlogTags,
 } from "@/lib/blog-api";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gamerack.ir").replace(
-  /\/+$/,
-  "",
-);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

@@ -1,12 +1,54 @@
 import { ArrowRight, Gamepad2 } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/storefront/game-card";
 import { formatNumber, mediaUrl } from "@/lib/format";
+import { absoluteUrl, BRAND, breadcrumbJsonLd } from "@/lib/seo";
 import { fetchStoreServer } from "@/lib/store-server";
 import type { StoreCompanyDetailResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ store: string; slug: string }>;
+}): Promise<Metadata> {
+  const { store: storeSlug, slug } = await params;
+  const { data } = await fetchStoreServer<StoreCompanyDetailResponse>(
+    `/api/stores/${encodeURIComponent(storeSlug)}/companies/${encodeURIComponent(slug)}?lang=fa`,
+  );
+  if (!data) return { title: "استودیو یافت نشد" };
+
+  const { company, games } = data;
+  const title = `بازی‌های ${company.name_fa}${company.name_en ? ` (${company.name_en})` : ""}`;
+  const description =
+    (company.description_fa || "").slice(0, 160) ||
+    `آرشیو بازی‌های ${company.name_fa} برای PS4 و PS5 در ${BRAND.nameFa}.`;
+  const img =
+    mediaUrl(company.banner_path) ??
+    mediaUrl(company.logo_path) ??
+    mediaUrl(games[0]?.ps5_cover_path ?? games[0]?.ps4_cover_path);
+  const absImg = img ? absoluteUrl(img) : undefined;
+  const canonical = absoluteUrl(
+    `/${encodeURIComponent(storeSlug)}/companies/${encodeURIComponent(slug)}`,
+  );
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      locale: "fa_IR",
+      url: canonical,
+      title,
+      description,
+      images: absImg ? [{ url: absImg }] : undefined,
+    },
+  };
+}
 
 export default async function StoreCompanyPage({
   params,
@@ -21,6 +63,11 @@ export default async function StoreCompanyPage({
   if (!data) notFound();
 
   const { company, games } = data;
+  const breadcrumbLd = breadcrumbJsonLd([
+    { name: BRAND.nameFa, path: "/" },
+    { name: "استودیوها", path: `/${encodeURIComponent(storeSlug)}/companies` },
+    { name: company.name_fa },
+  ]);
   const banner =
     mediaUrl(company.banner_path) ??
     mediaUrl(games[0]?.ps5_cover_path ?? games[0]?.ps4_cover_path);
@@ -28,6 +75,10 @@ export default async function StoreCompanyPage({
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
       {/* Studio Hero Banner matching Stitch _5 */}
       <section className="relative overflow-hidden rounded-md border border-outline-variant bg-surface-low min-h-[260px] flex flex-col justify-between">
         {banner ? (

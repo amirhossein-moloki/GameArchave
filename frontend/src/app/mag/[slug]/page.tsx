@@ -29,6 +29,12 @@ import {
   formatReadingTime,
 } from "@/lib/blog-api";
 import { formatJalaliDate, formatNumber } from "@/lib/format";
+import {
+  absoluteUrl,
+  BRAND,
+  breadcrumbJsonLd,
+  SITE_URL,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -38,33 +44,41 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await fetchBlogArticle(decodeURIComponent(slug));
+  const decodedSlug = decodeURIComponent(slug);
+  const article = await fetchBlogArticle(decodedSlug);
   if (!article) return { title: "مقاله یافت نشد" };
 
+  const title = article.seo_title || article.title;
+  const description =
+    article.seo_description ||
+    article.excerpt ||
+    article.short_description ||
+    undefined;
+  const canonical =
+    article.canonical_url || absoluteUrl(`/mag/${encodeURIComponent(decodedSlug)}`);
   const ogImg =
     blogMediaUrl(article.og_image) ?? blogMediaUrl(article.cover_image);
+  const absoluteOgImg = ogImg ? absoluteUrl(ogImg) : undefined;
 
   return {
-    title: article.seo_title || article.title,
-    description:
-      article.seo_description ||
-      article.excerpt ||
-      article.short_description ||
-      undefined,
-    alternates: article.canonical_url
-      ? { canonical: article.canonical_url }
-      : undefined,
+    title,
+    description,
+    alternates: { canonical },
     openGraph: {
       type: "article",
-      title: article.seo_title || article.title,
-      description:
-        article.seo_description ||
-        article.excerpt ||
-        article.short_description ||
-        undefined,
+      locale: "fa_IR",
+      url: canonical,
+      title,
+      description,
       publishedTime: article.published_at_iso ?? undefined,
       modifiedTime: article.updated_at_iso ?? undefined,
-      images: ogImg ? [{ url: ogImg }] : undefined,
+      images: absoluteOgImg ? [{ url: absoluteOgImg }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: absoluteOgImg ? [absoluteOgImg] : undefined,
     },
   };
 }
@@ -111,33 +125,40 @@ export default async function MagArticleDetailPage({
   const cover = blogMediaUrl(article.cover_image);
   const blocks = article.content_blocks ?? article.blocks ?? null;
 
+  const articleUrl =
+    article.canonical_url || absoluteUrl(`/mag/${encodeURIComponent(decodedSlug)}`);
   const jsonLd = article.structured_data ?? {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.seo_title || article.title,
     description: article.seo_description || article.excerpt || "",
-    image: cover ? [cover] : undefined,
+    url: articleUrl,
+    mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
+    inLanguage: "fa-IR",
+    image: cover ? [absoluteUrl(cover)] : undefined,
     datePublished: article.published_at_iso ?? undefined,
     dateModified: article.updated_at_iso ?? article.published_at_iso ?? undefined,
     author: {
       "@type": "Person",
-      name: article.author?.display_name ?? "تحریریه گیم‌رک",
+      name: article.author?.display_name ?? `تحریریه ${BRAND.nameFa}`,
     },
     publisher: {
       "@type": "Organization",
-      name: "گیم‌رک (GameRack)",
+      "@id": `${SITE_URL}/#organization`,
+      name: `${BRAND.nameFa} (${BRAND.nameEn})`,
+      alternateName: [BRAND.nameFaSpaced, BRAND.nameEn],
+      logo: {
+        "@type": "ImageObject",
+        url: absoluteUrl(BRAND.logoPath),
+      },
     },
   };
 
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "گیم‌رک", item: "/" },
-      { "@type": "ListItem", position: 2, name: "مجله", item: "/mag" },
-      { "@type": "ListItem", position: 3, name: article.title },
-    ],
-  };
+  const breadcrumbLd = breadcrumbJsonLd([
+    { name: BRAND.nameFa, path: "/" },
+    { name: "مجله", path: "/mag" },
+    { name: article.title },
+  ]);
 
   return (
     <div className="flex flex-col gap-10">

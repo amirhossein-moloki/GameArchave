@@ -1,11 +1,57 @@
 import { Gamepad2 } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreUnavailable } from "@/components/storefront/store-unavailable";
+import { mediaUrl } from "@/lib/format";
+import { absoluteUrl, BRAND } from "@/lib/seo";
 import { loadStoreInfo } from "@/lib/store-server";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ store: string }>;
+}): Promise<Metadata> {
+  const { store: storeSlug } = await params;
+  const { data: storeInfo } = await loadStoreInfo(storeSlug);
+  if (!storeInfo) {
+    return {
+      title: "فروشگاه یافت نشد",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `${storeInfo.name_fa} — ویترین بازی‌های PS4 و PS5`;
+  const description = `کاتالوگ آنلاین بازی‌های پلی‌استیشن ۴ و ۵ در فروشگاه ${storeInfo.name_fa}؛ ساخته شده با پلتفرم ${BRAND.nameFa} (${BRAND.nameEn}).`;
+  const logo = mediaUrl(storeInfo.logo_path ?? storeInfo.customization.hero_banner_path);
+  const ogImages = logo ? [{ url: absoluteUrl(logo) }] : undefined;
+
+  return {
+    title: {
+      default: title,
+      template: `%s | ${storeInfo.name_fa}`,
+    },
+    description,
+    openGraph: {
+      type: "website",
+      locale: "fa_IR",
+      url: absoluteUrl(`/${encodeURIComponent(storeInfo.slug)}`),
+      siteName: `${storeInfo.name_fa} | ${BRAND.nameFa}`,
+      title,
+      description,
+      images: ogImages,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: logo ? [absoluteUrl(logo)] : undefined,
+    },
+  };
+}
 
 export default async function StoreLayout({
   children,
