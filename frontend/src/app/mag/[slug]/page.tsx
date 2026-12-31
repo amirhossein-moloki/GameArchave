@@ -6,6 +6,10 @@ import { ArticleCard } from "@/components/blog/article-card";
 import { ArticleComments } from "@/components/blog/article-comments";
 import { ArticleContent } from "@/components/blog/article-content";
 import {
+  CopyArticleLinkButton,
+  ReadingProgressBar,
+} from "@/components/blog/reading-progress";
+import {
   blogMediaUrl,
   fetchArticleComments,
   fetchBlogArticle,
@@ -102,6 +106,7 @@ export default async function MagArticleDetailPage({
 
   return (
     <article className="max-w-4xl mx-auto flex flex-col gap-7">
+      <ReadingProgressBar />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -194,6 +199,7 @@ export default async function MagArticleDetailPage({
               <Heart className="h-3.5 w-3.5" />
               {formatNumber(article.likes_count ?? 0)}
             </span>
+            <CopyArticleLinkButton />
           </div>
         </div>
       </header>

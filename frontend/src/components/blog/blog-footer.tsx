@@ -45,6 +45,12 @@ export function BlogFooter() {
           >
             نقشه سایت (Sitemap)
           </a>
+          <a
+            href="/mag/feed.xml"
+            className="text-on-surface-variant hover:text-accent"
+          >
+            فید RSS مجله
+          </a>
         </div>
       </div>
 

@@ -74,6 +74,20 @@ export function ArticleCard({ article }: ArticleCardProps) {
           <div className="flex-1" />
         )}
 
+        {article.tags && article.tags.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {article.tags.slice(0, 2).map((tag) => (
+              <Link
+                key={tag.id}
+                href={`/mag/tag/${encodeURIComponent(tag.slug)}`}
+                className="rounded-full bg-surface-lowest border border-outline-variant px-2 py-0.5 text-[10px] font-medium text-on-surface-variant hover:border-accent hover:text-accent transition-colors"
+              >
+                #{tag.name}
+              </Link>
+            ))}
+          </div>
+        ) : null}
+
         <div className="pt-3 border-t border-outline-variant flex items-center justify-between gap-2 text-[11px] text-on-surface-variant">
           <div className="flex items-center gap-2 min-w-0">
             {avatar ? (

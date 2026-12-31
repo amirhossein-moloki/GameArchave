@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Link from "next/link";
+import { HomeBlogSection } from "@/components/blog/home-blog-section";
 import { PlansSection } from "@/components/landing/plans-section";
 import { StoreRequestForm } from "@/components/landing/store-request-form";
 import { BrandLogo } from "@/components/ui/brand-logo";
@@ -351,6 +352,9 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* Latest Magazine Articles (SEO internal linking) */}
+      <HomeBlogSection />
+
       {/* 3-Column Footer matching Stitch _4 */}
       <footer className="border-t border-outline-variant bg-surface-low">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
@@ -374,6 +378,7 @@ export default async function LandingPage() {
               <a href="#features" className="hover:text-on-surface">مزایا</a>
               <a href="#plans" className="hover:text-on-surface">تعرفه پلن‌ها</a>
               <a href="#request" className="hover:text-on-surface">ثبت درخواست</a>
+              <Link href="/mag" className="hover:text-accent">مجله بازی</Link>
               <Link href="/login" className="hover:text-accent">ورود به پنل</Link>
             </div>
           </div>
