@@ -107,6 +107,7 @@ services:
         condition: service_healthy
     environment:
       DEBUG: ${BLOG_DEBUG:-false}
+      SECURE_SSL_REDIRECT: ${BLOG_SECURE_SSL_REDIRECT:-false}
       SECRET_KEY: ${BLOG_SECRET_KEY:-change-me-blog-secret-min-32-chars}
       ALLOWED_HOSTS: ${BLOG_ALLOWED_HOSTS:-localhost,127.0.0.1,89.167.37.181,blog}
       POSTGRES_HOST: postgres
