@@ -369,6 +369,55 @@ paths:
       security: [{ AdminCookie: [] }]
       responses:
         "200": { description: Billing history }
+  /api/store/billing/checkout:
+    post:
+      summary: Start an online subscription renewal/upgrade checkout order (stacks days on active plan)
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id]
+              properties:
+                plan_id: { type: integer }
+      responses:
+        "200": { description: Created checkout order }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/billing/orders/{authority}:
+    get:
+      summary: Fetch checkout order details for the authenticated store owner
+      security: [{ AdminCookie: [] }]
+      parameters:
+        - name: authority
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Checkout order }
+        "404": { $ref: "#/components/responses/ErrorResponse" }
+  /api/store/billing/verify:
+    post:
+      summary: Complete (pay) or cancel a pending subscription renewal order
+      security: [{ AdminCookie: [] }]
+      parameters: [{ $ref: "#/components/parameters/CsrfHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [authority, action]
+              properties:
+                authority: { type: string }
+                action: { type: string, enum: [pay, cancel] }
+      responses:
+        "200": { description: Updated order status and new stacked expiry date }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "404": { $ref: "#/components/responses/ErrorResponse" }
   /api/store/games:
     get:
       summary: Master published games joined with store availability and PS4/PS5 flags

@@ -1598,3 +1598,328 @@ pub async fn review_admin_store_request(
 
 // Keep RoleCode imported cleanly if needed in tests
 pub fn _role_marker(_: RoleCode) {}
+
+// --- Online Subscription Checkout (Zarinpal-ready, Sandbox mode) ---
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CheckoutOrderResponse {
+    pub order_id: i64,
+    pub authority: String,
+    pub store_id: i64,
+    pub store_name_fa: String,
+    pub plan_id: i64,
+    pub plan_name_fa: String,
+    pub amount_toman: i64,
+    pub duration_days: i32,
+    pub gateway: String,
+    pub status: String,
+    pub ref_id: Option<String>,
+    pub current_expires_at: Option<DateTime<Utc>>,
+    pub new_expires_at: DateTime<Utc>,
+    pub checkout_url: String,
+}
+
+fn compute_stacked_expiry(
+    status: &str,
+    expires_at: Option<DateTime<Utc>>,
+    duration_days: i32,
+    now: DateTime<Utc>,
+) -> DateTime<Utc> {
+    let base = if status == "active" {
+        match expires_at {
+            Some(exp) if exp > now => exp,
+            _ => now,
+        }
+    } else {
+        now
+    };
+    base + ChronoDuration::days(duration_days as i64)
+}
+
+pub async fn create_checkout_order(
+    pool: &PgPool,
+    actor: &AuthAdmin,
+    store_id: i64,
+    plan_id: i64,
+) -> AppResult<CheckoutOrderResponse> {
+    let store_row = sqlx::query(
+        "SELECT id, name_fa, subscription_status, subscription_expires_at FROM stores WHERE id = $1",
+    )
+    .bind(store_id)
+    .fetch_optional(pool)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    let plan_row = sqlx::query(
+        "SELECT id, name_fa, duration_days, price_toman FROM subscription_plans WHERE id = $1 AND is_active = TRUE",
+    )
+    .bind(plan_id)
+    .fetch_optional(pool)
+    .await?
+    .ok_or_else(|| AppError::Validation("Invalid or inactive subscription plan".to_string()))?;
+
+    let amount_toman: i64 = plan_row.get("price_toman");
+    let duration_days: i32 = plan_row.get("duration_days");
+    let plan_name_fa: String = plan_row.get("name_fa");
+    let store_name_fa: String = store_row.get("name_fa");
+    let sub_status: String = store_row.get("subscription_status");
+    let cur_expires: Option<DateTime<Utc>> = store_row.get("subscription_expires_at");
+
+    let authority = format!("SBX-{}", uuid::Uuid::new_v4().simple());
+    let now = Utc::now();
+    let new_expires = compute_stacked_expiry(&sub_status, cur_expires, duration_days, now);
+
+    let order_id: i64 = sqlx::query_scalar(
+        r#"
+        INSERT INTO subscription_payment_orders (
+            store_id, plan_id, initiated_by_admin_id, amount_toman, duration_days, gateway, authority, status
+        )
+        VALUES ($1, $2, $3, $4, $5, 'zarinpal_sandbox', $6, 'pending')
+        RETURNING id
+        "#,
+    )
+    .bind(store_id)
+    .bind(plan_id)
+    .bind(actor.admin_id)
+    .bind(amount_toman)
+    .bind(duration_days)
+    .bind(&authority)
+    .fetch_one(pool)
+    .await?;
+
+    Ok(CheckoutOrderResponse {
+        order_id,
+        checkout_url: format!("/store/admin/billing/pay?authority={authority}"),
+        authority,
+        store_id,
+        store_name_fa,
+        plan_id,
+        plan_name_fa,
+        amount_toman,
+        duration_days,
+        gateway: "zarinpal_sandbox".to_string(),
+        status: "pending".to_string(),
+        ref_id: None,
+        current_expires_at: cur_expires,
+        new_expires_at: new_expires,
+    })
+}
+
+pub async fn get_checkout_order(
+    pool: &PgPool,
+    store_id: i64,
+    authority: &str,
+) -> AppResult<CheckoutOrderResponse> {
+    let row = sqlx::query(
+        r#"
+        SELECT o.id, o.authority, o.store_id, s.name_fa AS store_name_fa,
+               o.plan_id, p.name_fa AS plan_name_fa, o.amount_toman, o.duration_days,
+               o.gateway, o.status, o.ref_id,
+               s.subscription_status, s.subscription_expires_at
+        FROM subscription_payment_orders o
+        JOIN stores s ON s.id = o.store_id
+        JOIN subscription_plans p ON p.id = o.plan_id
+        WHERE o.authority = $1 AND o.store_id = $2
+        "#,
+    )
+    .bind(authority.trim())
+    .bind(store_id)
+    .fetch_optional(pool)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    let status: String = row.get("status");
+    let sub_status: String = row.get("subscription_status");
+    let cur_expires: Option<DateTime<Utc>> = row.get("subscription_expires_at");
+    let duration_days: i32 = row.get("duration_days");
+    let auth_str: String = row.get("authority");
+    let new_expires = if status == "paid" {
+        cur_expires.unwrap_or_else(Utc::now)
+    } else {
+        compute_stacked_expiry(&sub_status, cur_expires, duration_days, Utc::now())
+    };
+
+    Ok(CheckoutOrderResponse {
+        order_id: row.get("id"),
+        checkout_url: format!("/store/admin/billing/pay?authority={auth_str}"),
+        authority: auth_str,
+        store_id: row.get("store_id"),
+        store_name_fa: row.get("store_name_fa"),
+        plan_id: row.get("plan_id"),
+        plan_name_fa: row.get("plan_name_fa"),
+        amount_toman: row.get("amount_toman"),
+        duration_days,
+        gateway: row.get("gateway"),
+        status,
+        ref_id: row.get("ref_id"),
+        current_expires_at: cur_expires,
+        new_expires_at: new_expires,
+    })
+}
+
+pub async fn verify_checkout_order(
+    pool: &PgPool,
+    redis: &RedisService,
+    actor: &AuthAdmin,
+    store_id: i64,
+    authority: &str,
+    action: &str,
+) -> AppResult<CheckoutOrderResponse> {
+    let auth_clean = authority.trim();
+    if !matches!(action, "pay" | "cancel") {
+        return Err(AppError::Validation(
+            "action must be 'pay' or 'cancel'".to_string(),
+        ));
+    }
+
+    let mut tx = pool.begin().await?;
+
+    let order_row = sqlx::query(
+        r#"
+        SELECT id, store_id, plan_id, amount_toman, duration_days, gateway, status, ref_id
+        FROM subscription_payment_orders
+        WHERE authority = $1 AND store_id = $2
+        FOR UPDATE
+        "#,
+    )
+    .bind(auth_clean)
+    .bind(store_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(AppError::NotFound)?;
+
+    let order_status: String = order_row.get("status");
+    if order_status == "paid" {
+        tx.commit().await?;
+        return get_checkout_order(pool, store_id, auth_clean).await;
+    }
+
+    if order_status != "pending" {
+        return Err(AppError::Validation(
+            "This payment order is no longer pending".to_string(),
+        ));
+    }
+
+    let order_id: i64 = order_row.get("id");
+    if action == "cancel" {
+        sqlx::query("UPDATE subscription_payment_orders SET status = 'failed' WHERE id = $1")
+            .bind(order_id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        return get_checkout_order(pool, store_id, auth_clean).await;
+    }
+
+    let store_row = sqlx::query(
+        "SELECT id, slug, subscription_status, subscription_starts_at, subscription_expires_at FROM stores WHERE id = $1 FOR UPDATE",
+    )
+    .bind(store_id)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    let plan_id: i64 = order_row.get("plan_id");
+    let amount_toman: i64 = order_row.get("amount_toman");
+    let duration_days: i32 = order_row.get("duration_days");
+    let gateway: String = order_row.get("gateway");
+    let slug: String = store_row.get("slug");
+    let prev_status: String = store_row.get("subscription_status");
+    let prev_starts: Option<DateTime<Utc>> = store_row.get("subscription_starts_at");
+    let prev_expires: Option<DateTime<Utc>> = store_row.get("subscription_expires_at");
+
+    let now = Utc::now();
+    let new_expires = compute_stacked_expiry(&prev_status, prev_expires, duration_days, now);
+    let new_starts = prev_starts.unwrap_or(now);
+    let ref_id = format!("ZP-{}", &uuid::Uuid::new_v4().simple().to_string()[..10].to_uppercase());
+    let idem_key = format!("order:{auth_clean}");
+
+    sqlx::query(
+        "UPDATE subscription_payment_orders SET status = 'paid', ref_id = $1, paid_at = $2 WHERE id = $3",
+    )
+    .bind(&ref_id)
+    .bind(now)
+    .bind(order_id)
+    .execute(&mut *tx)
+    .await?;
+
+    let payment_id: i64 = sqlx::query_scalar(
+        r#"
+        INSERT INTO subscription_payments (
+            store_id, plan_id, idempotency_key, amount_toman, payment_method,
+            reference_code, note, recorded_by_admin_id, paid_at, created_at
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+        RETURNING id
+        "#,
+    )
+    .bind(store_id)
+    .bind(plan_id)
+    .bind(&idem_key)
+    .bind(amount_toman)
+    .bind(&gateway)
+    .bind(&ref_id)
+    .bind("Online subscription renewal (Sandbox)")
+    .bind(actor.admin_id)
+    .bind(now)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        r#"
+        INSERT INTO subscription_history (
+            store_id, plan_id, payment_id, idempotency_key, action, days_added,
+            previous_expires_at, new_expires_at, performed_by_admin_id, note, created_at
+        )
+        VALUES ($1, $2, $3, $4, 'renew', $5, $6, $7, $8, $9, $10)
+        "#,
+    )
+    .bind(store_id)
+    .bind(plan_id)
+    .bind(payment_id)
+    .bind(&idem_key)
+    .bind(duration_days)
+    .bind(prev_expires)
+    .bind(new_expires)
+    .bind(actor.admin_id)
+    .bind("Online subscription renewal")
+    .bind(now)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        r#"
+        UPDATE stores
+        SET current_plan_id = $1,
+            subscription_status = 'active',
+            subscription_starts_at = $2,
+            subscription_expires_at = $3,
+            updated_at = $4
+        WHERE id = $5
+        "#,
+    )
+    .bind(plan_id)
+    .bind(new_starts)
+    .bind(new_expires)
+    .bind(now)
+    .bind(store_id)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+
+    redis
+        .invalidate_prefix(&format!("store:public:{slug}"))
+        .await;
+
+    activity::log_action(
+        pool,
+        Some(actor.admin_id),
+        "online_subscription_renew",
+        "store",
+        &store_id.to_string(),
+        "success",
+        &format!("Renewed store {store_id} (+{duration_days}d, ref={ref_id})"),
+    )
+    .await;
+
+    get_checkout_order(pool, store_id, auth_clean).await
+}

@@ -200,6 +200,15 @@ pub fn build_router(state: AppState) -> Router {
         // Store Owner Panel (/api/store/*)
         .route("/api/store/dashboard", get(api::store_dashboard))
         .route("/api/store/billing", get(api::store_billing))
+        .route(
+            "/api/store/billing/checkout",
+            post(api::store_billing_checkout),
+        )
+        .route(
+            "/api/store/billing/orders/:authority",
+            get(api::store_billing_get_order),
+        )
+        .route("/api/store/billing/verify", post(api::store_billing_verify))
         .route("/api/store/games", get(api::store_owner_list_games))
         .route("/api/store/games/:game_id", put(api::store_owner_upsert_game))
         .route(

@@ -692,6 +692,59 @@ pub async fn store_billing(
 }
 
 #[derive(Deserialize)]
+pub struct CheckoutOrderPayload {
+    pub plan_id: i64,
+}
+
+pub async fn store_billing_checkout(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<CheckoutOrderPayload>,
+) -> AppResult<Json<store::CheckoutOrderResponse>> {
+    let (auth, store_id) = require_store_owner(&state, &jar).await?;
+    verify_admin_csrf_header(&auth, &headers)?;
+    let order = store::create_checkout_order(&state.pool, &auth, store_id, payload.plan_id).await?;
+    Ok(Json(order))
+}
+
+pub async fn store_billing_get_order(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    Path(authority): Path<String>,
+) -> AppResult<Json<store::CheckoutOrderResponse>> {
+    let (_auth, store_id) = require_store_owner(&state, &jar).await?;
+    let order = store::get_checkout_order(&state.pool, store_id, &authority).await?;
+    Ok(Json(order))
+}
+
+#[derive(Deserialize)]
+pub struct VerifyCheckoutPayload {
+    pub authority: String,
+    pub action: String,
+}
+
+pub async fn store_billing_verify(
+    State(state): State<AppState>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<VerifyCheckoutPayload>,
+) -> AppResult<Json<store::CheckoutOrderResponse>> {
+    let (auth, store_id) = require_store_owner(&state, &jar).await?;
+    verify_admin_csrf_header(&auth, &headers)?;
+    let order = store::verify_checkout_order(
+        &state.pool,
+        &state.redis,
+        &auth,
+        store_id,
+        &payload.authority,
+        &payload.action,
+    )
+    .await?;
+    Ok(Json(order))
+}
+
+#[derive(Deserialize)]
 pub struct SearchQuery {
     pub q: Option<String>,
 }
