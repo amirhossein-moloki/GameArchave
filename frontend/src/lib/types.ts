@@ -50,6 +50,7 @@ export interface AdminSession {
   store_id: number | null;
   is_super_admin: boolean;
   csrf_token: string;
+  is_new_account?: boolean;
 }
 
 export interface LoginInput {

@@ -575,6 +575,94 @@ pub async fn reset_password(
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
+#[derive(Deserialize)]
+pub struct EmailOtpRequestPayload {
+    pub email: String,
+}
+
+pub async fn email_otp_request(
+    State(state): State<AppState>,
+    peer: Option<ConnectInfo<SocketAddr>>,
+    headers: HeaderMap,
+    Json(payload): Json<EmailOtpRequestPayload>,
+) -> AppResult<Json<Value>> {
+    let ip = extract_client_ip(peer, &headers, state.config.trust_proxy_headers);
+    state
+        .redis
+        .check_and_increment_rate_limit(
+            &format!("email_otp_req:{ip}"),
+            10,
+            Duration::from_secs(3600),
+        )
+        .await?;
+
+    email_otp::request_email_login_otp(
+        &state.pool,
+        &state.config,
+        state.email_sender.as_ref(),
+        &payload.email,
+    )
+    .await?;
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "message": "A 6-digit verification code has been sent to your email."
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct EmailOtpVerifyPayload {
+    pub email: String,
+    pub otp: String,
+}
+
+pub async fn email_otp_verify(
+    State(state): State<AppState>,
+    peer: Option<ConnectInfo<SocketAddr>>,
+    jar: CookieJar,
+    headers: HeaderMap,
+    Json(payload): Json<EmailOtpVerifyPayload>,
+) -> AppResult<Response> {
+    let ip = extract_client_ip(peer, &headers, state.config.trust_proxy_headers);
+    state
+        .redis
+        .check_and_increment_rate_limit(
+            &format!("email_otp_verify:{ip}"),
+            15,
+            Duration::from_secs(900),
+        )
+        .await?;
+
+    let (auth, raw_token, is_new_account) = email_otp::verify_email_login_otp(
+        &state.pool,
+        &state.config,
+        &payload.email,
+        &payload.otp,
+    )
+    .await?;
+
+    let cookie = build_auth_cookie(
+        ADMIN_COOKIE_NAME,
+        raw_token,
+        state.config.admin_session_max_hours * 3600,
+        state.config.cookie_secure,
+    );
+    Ok((
+        jar.add(cookie),
+        Json(serde_json::json!({
+            "id": auth.admin_id,
+            "username": auth.username,
+            "email": auth.email,
+            "role": auth.role.as_str(),
+            "store_id": auth.store_id,
+            "is_super_admin": auth.is_super_admin(),
+            "csrf_token": auth.csrf_token,
+            "is_new_account": is_new_account,
+        })),
+    )
+        .into_response())
+}
+
 // ============================================================================
 // 4. Store Owner Panel (/api/store/*)
 // ============================================================================

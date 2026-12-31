@@ -272,6 +272,59 @@ paths:
                 new_password: { type: string }
       responses:
         "200": { description: Password changed }
+  /api/auth/email-otp/request:
+    post:
+      summary: Send 6-digit OTP to email for passwordless login or signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        "200":
+          description: Verification code sent (60s cooldown per email)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message]
+                properties:
+                  ok: { type: boolean }
+                  message: { type: string }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "429": { $ref: "#/components/responses/ErrorResponse" }
+  /api/auth/email-otp/verify:
+    post:
+      summary: Verify 6-digit email OTP; logs into existing account or creates a new store_owner account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string, minLength: 6, maxLength: 6 }
+      responses:
+        "200":
+          description: Authenticated session (sets HttpOnly admin cookie)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/AdminSession"
+                  - type: object
+                    required: [is_new_account]
+                    properties:
+                      is_new_account: { type: boolean }
+        "400": { $ref: "#/components/responses/ErrorResponse" }
+        "401": { $ref: "#/components/responses/ErrorResponse" }
+        "429": { $ref: "#/components/responses/ErrorResponse" }
   /api/auth/forgot-password:
     post:
       summary: Request 6-digit HMAC-OTP reset code (generic 200 OK)

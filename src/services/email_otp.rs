@@ -12,9 +12,11 @@ use sha2::Sha256;
 use sqlx::{PgPool, Row};
 use tokio::sync::Mutex;
 
-use crate::auth::{hash_password, verify_password};
+use crate::auth::{generate_token, hash_password, hash_token, verify_password, AuthAdmin};
 use crate::config::AppConfig;
 use crate::error::{AppError, AppResult};
+use crate::models::RoleCode;
+use crate::services::activity;
 
 type HmacSha256 = Hmac<Sha256>;
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -351,4 +353,242 @@ pub async fn verify_and_reset_password(
 
     tx.commit().await?;
     Ok(())
+}
+
+/// Sends a 6-digit passwordless login/signup OTP to any valid email address.
+/// Enforces a 60-second cooldown per email.
+pub async fn request_email_login_otp(
+    pool: &PgPool,
+    config: &AppConfig,
+    email_sender: &dyn EmailSender,
+    raw_email: &str,
+) -> AppResult<()> {
+    let email = raw_email.trim().to_ascii_lowercase();
+    if email.is_empty() || !email.contains('@') || !email.contains('.') || email.contains(' ') {
+        return Err(AppError::Validation(
+            "Valid email address is required".to_string(),
+        ));
+    }
+
+    let recent_count: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM email_login_otps WHERE email = $1 AND created_at > $2",
+    )
+    .bind(&email)
+    .bind(Utc::now() - ChronoDuration::seconds(60))
+    .fetch_one(pool)
+    .await?;
+
+    if recent_count > 0 {
+        return Ok(());
+    }
+
+    let otp = generate_otp_6_digits();
+    let otp_hmac = compute_otp_hmac(&config.otp_hmac_secret, &otp, &email)?;
+    let expires_at = Utc::now() + ChronoDuration::minutes(10);
+
+    sqlx::query(
+        r#"
+        INSERT INTO email_login_otps (email, otp_hmac, attempts, expires_at, created_at)
+        VALUES ($1, $2, 0, $3, NOW())
+        "#,
+    )
+    .bind(&email)
+    .bind(&otp_hmac)
+    .bind(expires_at)
+    .execute(pool)
+    .await?;
+
+    let subject = "GameRack Verification Code";
+    let body = format!(
+        "Your GameRack verification code is: {otp}\n\nکد ورود و ثبت‌نام شما در گیم‌رک: {otp}\n\nThis code expires in 10 minutes. If you did not request this, ignore this email."
+    );
+    email_sender.send_email(&email, subject, &body).await?;
+
+    Ok(())
+}
+
+/// Verifies a 6-digit email OTP (max 5 attempts, 10-min TTL, single-use).
+/// Logs into an existing active account if the email is registered, or creates
+/// a new `store_owner` account with `store_id = NULL` (zero access to other stores).
+pub async fn verify_email_login_otp(
+    pool: &PgPool,
+    config: &AppConfig,
+    raw_email: &str,
+    otp: &str,
+) -> AppResult<(AuthAdmin, String, bool)> {
+    let email = raw_email.trim().to_ascii_lowercase();
+    let otp_clean = otp.trim();
+    if email.is_empty() || otp_clean.len() != 6 || !otp_clean.chars().all(|c| c.is_ascii_digit()) {
+        return Err(AppError::Validation(
+            "Invalid email or 6-digit OTP".to_string(),
+        ));
+    }
+
+    let otp_row = sqlx::query(
+        r#"
+        SELECT id, otp_hmac, attempts
+        FROM email_login_otps
+        WHERE email = $1 AND used_at IS NULL AND expires_at > NOW()
+        ORDER BY created_at DESC
+        LIMIT 1
+        "#,
+    )
+    .bind(&email)
+    .fetch_optional(pool)
+    .await?
+    .ok_or_else(|| AppError::Validation("Invalid or expired OTP".to_string()))?;
+
+    let otp_id: i64 = otp_row.get("id");
+    let stored_hmac: String = otp_row.get("otp_hmac");
+    let attempts: i32 = otp_row.get("attempts");
+
+    if attempts >= 5 {
+        return Err(AppError::Validation(
+            "Maximum OTP verification attempts exceeded. Please request a new code.".to_string(),
+        ));
+    }
+
+    if !verify_otp_hmac(&config.otp_hmac_secret, otp_clean, &email, &stored_hmac) {
+        sqlx::query("UPDATE email_login_otps SET attempts = attempts + 1 WHERE id = $1")
+            .bind(otp_id)
+            .execute(pool)
+            .await?;
+        return Err(AppError::Validation("Invalid or expired OTP".to_string()));
+    }
+
+    let mut tx = pool.begin().await?;
+
+    let marked = sqlx::query(
+        "UPDATE email_login_otps SET used_at = NOW() WHERE id = $1 AND used_at IS NULL",
+    )
+    .bind(otp_id)
+    .execute(&mut *tx)
+    .await?;
+    if marked.rows_affected() == 0 {
+        return Err(AppError::Validation("Invalid or expired OTP".to_string()));
+    }
+
+    let existing = sqlx::query(
+        r#"
+        SELECT a.id, a.username, a.email, a.store_id, a.is_active, r.code AS role_code
+        FROM administrators a
+        JOIN roles r ON r.id = a.role_id
+        WHERE LOWER(a.email) = $1
+        LIMIT 1
+        "#,
+    )
+    .bind(&email)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    let (admin_id, username, role, store_id, is_new_account) = if let Some(row) = existing {
+        let is_active: bool = row.get("is_active");
+        if !is_active {
+            return Err(AppError::Unauthorized);
+        }
+        let role_code_str: String = row.get("role_code");
+        let role = RoleCode::from_str(&role_code_str).ok_or(AppError::Unauthorized)?;
+        (
+            row.get::<i64, _>("id"),
+            row.get::<String, _>("username"),
+            role,
+            row.get::<Option<i64>, _>("store_id"),
+            false,
+        )
+    } else {
+        // New account always gets store_owner with no store assigned yet (redirected to /request)
+        let role_id: i64 = sqlx::query_scalar("SELECT id FROM roles WHERE code = 'store_owner'")
+            .fetch_one(&mut *tx)
+            .await?;
+        let prefix: String = email
+            .split('@')
+            .next()
+            .unwrap_or("owner")
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .take(16)
+            .collect();
+        let suffix = &generate_token()[..6];
+        let uname = format!(
+            "{}_{suffix}",
+            if prefix.is_empty() { "owner" } else { &prefix }
+        );
+        let random_pw = generate_token();
+        let pw_hash = hash_password(&random_pw)?;
+
+        let new_id: i64 = sqlx::query_scalar(
+            r#"
+            INSERT INTO administrators (username, email, password_hash, role_id, store_id, is_active)
+            VALUES ($1, $2, $3, $4, NULL, TRUE)
+            RETURNING id
+            "#,
+        )
+        .bind(&uname)
+        .bind(&email)
+        .bind(&pw_hash)
+        .bind(role_id)
+        .fetch_one(&mut *tx)
+        .await?;
+
+        (new_id, uname, RoleCode::StoreOwner, None, true)
+    };
+
+    let raw_token = generate_token();
+    let token_hash = hash_token(&raw_token);
+    let csrf_token = generate_token();
+    let now = Utc::now();
+    let expires = now + ChronoDuration::hours(config.admin_session_max_hours);
+
+    let session_id: i64 = sqlx::query_scalar(
+        r#"
+        INSERT INTO admin_sessions (admin_id, token_hash, csrf_token, created_at, last_active_at, expires_at)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING id
+        "#,
+    )
+    .bind(admin_id)
+    .bind(&token_hash)
+    .bind(&csrf_token)
+    .bind(now)
+    .bind(now)
+    .bind(expires)
+    .fetch_one(&mut *tx)
+    .await?;
+
+    sqlx::query("UPDATE administrators SET last_login_at = $1 WHERE id = $2")
+        .bind(now)
+        .bind(admin_id)
+        .execute(&mut *tx)
+        .await?;
+
+    tx.commit().await?;
+
+    activity::log_action(
+        pool,
+        Some(admin_id),
+        if is_new_account {
+            "email_otp_signup"
+        } else {
+            "email_otp_login"
+        },
+        "administrator",
+        &admin_id.to_string(),
+        "success",
+        "Authenticated via email OTP",
+    )
+    .await;
+
+    Ok((
+        AuthAdmin {
+            admin_id,
+            username,
+            email: Some(email),
+            role,
+            store_id,
+            session_id,
+            csrf_token,
+        },
+        raw_token,
+        is_new_account,
+    ))
 }

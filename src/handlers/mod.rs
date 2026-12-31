@@ -195,6 +195,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/admin/change-password", post(api::change_password))
         .route("/api/auth/forgot-password", post(api::forgot_password))
         .route("/api/auth/reset-password", post(api::reset_password))
+        .route("/api/auth/email-otp/request", post(api::email_otp_request))
+        .route("/api/auth/email-otp/verify", post(api::email_otp_verify))
         // Store Owner Panel (/api/store/*)
         .route("/api/store/dashboard", get(api::store_dashboard))
         .route("/api/store/billing", get(api::store_billing))
