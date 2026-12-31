@@ -141,9 +141,59 @@ export function StorefrontCatalog({
     : customBanner;
 
   const hasFilters = Boolean(qParam || platformParam || categoryParam);
+  const storeLogoUrl = mediaUrl(store.logo_path);
+  const introTitle =
+    store.customization.hero_title_fa?.trim() ||
+    `ویترین دیجیتال بازی‌های ${store.name_fa}`;
+  const introSubtitle =
+    store.customization.hero_subtitle_fa?.trim() ||
+    "اینجا خرید آنلاین انجام نمی‌شود؛ بازی‌های دلخواه PS4 و PS5 را انتخاب کنید تا لیست آماده نصب را یک‌جا برای فروشگاه بفرستید.";
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-10">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col gap-6 sm:gap-8">
+      {/* 0. Store Intro & How-It-Works Header */}
+      <section className="rounded-xl border border-outline-variant bg-surface-low px-4 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          {storeLogoUrl ? (
+            <img
+              src={storeLogoUrl}
+              alt={store.name_fa}
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-lg object-cover border border-outline-variant bg-surface-container shrink-0"
+            />
+          ) : (
+            <span
+              className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-lg text-white shrink-0 border border-accent/40"
+              style={{ backgroundColor: "var(--store-primary, #0068cc)" }}
+            >
+              <Gamepad2 className="h-6 w-6" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-extrabold text-on-surface leading-snug">
+              {introTitle}
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+              {introSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <ol className="grid grid-cols-3 gap-2 shrink-0 text-[11px] sm:text-xs">
+          <li className="rounded-lg border border-outline-variant bg-surface-container px-2.5 py-2 flex flex-col gap-0.5 text-center sm:text-right">
+            <span className="font-extrabold text-accent">۱. انتخاب بازی</span>
+            <span className="text-[10px] text-on-surface-variant">از کاتالوگ فروشگاه</span>
+          </li>
+          <li className="rounded-lg border border-outline-variant bg-surface-container px-2.5 py-2 flex flex-col gap-0.5 text-center sm:text-right">
+            <span className="font-extrabold text-accent">۲. لیست من</span>
+            <span className="text-[10px] text-on-surface-variant">ذخیره عناوین دلخواه</span>
+          </li>
+          <li className="rounded-lg border border-outline-variant bg-surface-container px-2.5 py-2 flex flex-col gap-0.5 text-center sm:text-right">
+            <span className="font-extrabold text-accent">۳. ارسال لیست</span>
+            <span className="text-[10px] text-on-surface-variant">در پیام‌رسان فروشگاه</span>
+          </li>
+        </ol>
+      </section>
+
       {/* 1. Epic-Style Hero Showcase Split (matching Stitch _2) */}
       {activeHero ? (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">

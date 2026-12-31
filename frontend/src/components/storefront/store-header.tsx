@@ -169,19 +169,23 @@ export function StoreHeader({ store }: StoreHeaderProps) {
         </div>
       </div>
 
-      {/* Mobile Dropdown Navigation + Search */}
+      {/* Always-visible compact search bar in header on mobile */}
+      <div className="md:hidden border-t border-outline-variant/60 bg-surface-low px-4 py-2">
+        <form onSubmit={handleSearchSubmit} className="relative">
+          <Search className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-outline" />
+          <input
+            type="search"
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            placeholder="جستجوی نام بازی، ژانر یا استودیو..."
+            className="h-9 w-full rounded bg-surface-container pr-9 pl-3 text-xs text-on-surface placeholder:text-outline border border-outline-variant focus:outline-none focus:border-accent"
+          />
+        </form>
+      </div>
+
+      {/* Mobile Dropdown Navigation */}
       {mobileMenuOpen ? (
         <div className="lg:hidden border-t border-outline-variant bg-surface-low px-4 py-3 flex flex-col gap-3">
-          <form onSubmit={handleSearchSubmit} className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-outline" />
-            <input
-              type="search"
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="جستجوی نام بازی یا ژانر..."
-              className="h-10 w-full rounded bg-surface-container pr-9 pl-3 text-xs text-on-surface placeholder:text-outline border border-outline-variant focus:outline-none focus:border-accent"
-            />
-          </form>
           <nav className="grid grid-cols-2 gap-2 text-xs font-semibold">
             <Link
               href={`/${store.slug}`}
